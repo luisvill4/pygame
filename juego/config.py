@@ -6,6 +6,9 @@ Asi se puede cambiar la dificultad sin miedo a romper nada.
 """
 import os
 
+# El nombre del juego: la ventana y el logo (la presentacion y el inicio), una palabra por renglon
+NOMBRE_JUEGO = ("LA", "MAREA")
+
 # Carpeta raiz del proyecto (donde estan sprites/, efectos/ y fuentes/)
 CARPETA = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -519,7 +522,6 @@ DIFICULTADES = {
 
 # Sectores (biomas): cada uno termina con SU jefe, y al vencerlo se pasa al siguiente.
 # Despues del ultimo se vuelve al primero (los jefes aguantan mas cada vez).
-#   tinte:     tiñe nebulosas y planetas (None = colores originales)
 #   fondo:     el color del espacio
 #   ambiente:  las particulas del fondo (ver fondo.py): asteroides, brasas, esporas, panal o abismo
 #   estrellas: cuanto de rojo, verde y azul tienen las estrellas (1 = blancas)
@@ -528,19 +530,19 @@ DIFICULTADES = {
 # Ningun color del fondo pasa de ~110 por canal, para que no se confunda con enemigos
 SECTORES = [
     {"nombre": "CINTURON EXTERIOR", "lema": "DONDE EMPIEZA TODO", "color": CIAN, "jefe": "ojo",
-     "tinte": None, "fondo": FONDO, "ambiente": "asteroides", "estrellas": (1, 1, 1),
+     "fondo": FONDO, "ambiente": "asteroides", "estrellas": (1, 1, 1),
      "anomalia": "asteroides"},
     {"nombre": "NEBULOSA CARMESI", "lema": "EL AIRE ARDE", "color": ROJO, "jefe": "fortaleza",
-     "tinte": (110, 35, 50), "fondo": (16, 4, 8), "ambiente": "brasas", "estrellas": (1, 0.7, 0.7),
+     "fondo": (16, 4, 8), "ambiente": "brasas", "estrellas": (1, 0.7, 0.7),
      "anomalia": "tormenta"},
     {"nombre": "CAMPO ESMERALDA", "lema": "ALGO SE MUEVE ENTRE LAS ESPORAS", "color": VERDE, "jefe": "serpiente",
-     "tinte": (35, 105, 70), "fondo": (4, 14, 10), "ambiente": "esporas", "estrellas": (0.75, 1, 0.8),
+     "fondo": (4, 14, 10), "ambiente": "esporas", "estrellas": (0.75, 1, 0.8),
      "anomalia": "niebla"},
     {"nombre": "MAR DE AMBAR", "lema": "LA COLMENA TE OBSERVA", "color": AMARILLO, "jefe": "colmena",
-     "tinte": (110, 80, 30), "fondo": (14, 10, 4), "ambiente": "panal", "estrellas": (1, 0.85, 0.6),
+     "fondo": (14, 10, 4), "ambiente": "panal", "estrellas": (1, 0.85, 0.6),
      "anomalia": "oro"},
     {"nombre": "ABISMO AZUL", "lema": "NI LA LUZ ESCAPA", "color": HIELO, "jefe": "singularidad",
-     "tinte": (35, 65, 110), "fondo": (4, 6, 20), "ambiente": "abismo", "estrellas": (0.7, 0.8, 1),
+     "fondo": (4, 6, 20), "ambiente": "abismo", "estrellas": (0.7, 0.8, 1),
      "anomalia": None},
 ]
 TRANSICION_SECTOR = 60          # pasos (1 s) que tarda el fondo en cambiar de color, en 4 etapas
@@ -552,18 +554,13 @@ MS_CUADRO_ESCUDO = 150
 MS_CUADRO_JEFE = 200
 MS_CUADRO_REBOTE = 70           # cada cuadro del rebotador aplastandose contra una pared
 
-# Mientras se juega, las nebulosas y los planetas del fondo se ven a este brillo (1 = como
-# en los menus). Asi el fondo queda "atras" y lo que importa (enemigos, monedas, balas) se lee
-# primero: un planeta naranja a pleno brillo parecia un asteroide peligroso
+# Mientras se juega, el paisaje del fondo se ve a este brillo (1 = como en los menus). Asi el
+# fondo queda "atras" y lo que importa (enemigos, monedas, balas) se lee primero: un planeta
+# naranja a pleno brillo parecia un asteroide peligroso
 BRILLO_FONDO_JUGANDO = 0.6
 
 # Fondo con paralaje: lo lejano se mueve lento y lo cercano rapido
 REACCION_PARALAJE = 0.15        # cuanto se corre el fondo cuando se mueve la nave
-PROFUNDIDAD = {                 # velocidad de cada capa (las estrellas van de 1 a 3)
-    "nebulosa": 0.15,
-    "planeta_chico": 0.3,
-    "planeta_grande": 0.6,
-}
 
 # Naves: colores que se desbloquean con logros (ver logros.py). Se eligen en la pantalla LOGROS.
 # (nombre, color con el que se tiñe el sprite (None = el original), logro que la desbloquea (None = siempre))

@@ -1,6 +1,6 @@
 """
-Fondo con paralaje: nebulosas y planetas (sprites), estrellas (pixeles) y el AMBIENTE
-de cada sector (particulas que le dan personalidad al bioma).
+Fondo con paralaje: el color del espacio, las estrellas (pixeles), el PAISAJE del sector y
+su AMBIENTE (particulas que le dan personalidad al bioma).
 
 Todo cae despacio; lo lejano mas lento que lo cercano. Mientras se juega, ademas,
 el fondo se corre al reves de la nave (lo maneja quien llama a mover()).
@@ -11,12 +11,14 @@ Ambientes (SECTORES en config.py):
     asteroides  rocas que pasan flotando y, cada tanto, una estrella fugaz
     brasas      chispas que suben como de un incendio y relampagos lejanos
     esporas     luciernagas que se encienden y apagan, y esporas que caen
-    panal       un panal de abejas gigante y tenue detras de todo, y polen
+    panal       polen que flota
     abismo      polvo que gira hacia el centro y ondas de gravedad
 
-Y detras de todo, el PAISAJE del sector (paisajes.py): una pieza grande y lenta que le da
-personalidad (el gigante anillado, el sol moribundo, la aurora, el latido del panal, el ojo
-del abismo).
+El PAISAJE del sector (paquete paisajes/) es la pieza grande y viva que le da personalidad
+(el gigante anillado, el sol moribundo, el pantano estelar, la colmena, el ojo del abismo).
+Cambia con el AVANCE por el sector: el Fondo sabe en que etapa estas (ir_a_etapa: 1 a 4 los
+tramos, 5 el jefe, 6 el jefe vencido; al llegar a un sector nuevo, 0) y el avance la sigue
+despacio, asi el paisaje se acerca tramo a tramo sin saltos. Y sabe adonde mirar (la nave).
 
 mover() va en la logica (60 veces por segundo) y dibujar() en cada cuadro, interpolado.
 """
@@ -25,10 +27,9 @@ import random
 
 import pygame
 
-from juego import recursos, accesibilidad, paisajes
+from juego import accesibilidad, paisajes
 from juego.dibujo import en_grilla
-from juego.config import (ANCHO, ALTO, ANCHO_MENU, PROFUNDIDAD, TRANSICION_SECTOR, SECTORES, PIXEL_ARTE,
-                          BRILLO_FONDO_JUGANDO)
+from juego.config import ANCHO, ALTO, ANCHO_MENU, TRANSICION_SECTOR, SECTORES, PIXEL_ARTE, BRILLO_FONDO_JUGANDO
 from juego.interpolacion import Interpolador
 
 MAXIMO_MOTAS = {"asteroides": 14, "brasas": 45, "esporas": 40, "panal": 24, "abismo": 70}
@@ -39,11 +40,10 @@ ACELERON_VELOCIDAD = 3
 TITILAR_MS, TITILAR_CADA = 90, 61   # cada estrella titila un instante cada TITILAR_CADA * TITILAR_MS ms
 DERIVA_PAISAJE = 0.5        # cuanto se corre el paisaje con el paralaje (muy lejos: poco)...
 VUELVE_PAISAJE = 0.97       # ...y como vuelve a su lugar cuando la nave se queda quieta
-
-
-class ObjetoFondo:
-    def __init__(self, imagen, x, y, profundidad):
-        self.imagen, self.x, self.y, self.profundidad = imagen, x, y, profundidad
+ETAPA_MENU = 3              # la etapa del paisaje fuera de una partida (los menus, la galaxia)
+ACERCARSE = 0.012           # cuanto del camino a la etapa nueva hace el avance en cada paso (~4 s)
+MIRAR = 0.04                # que tan rapido los ojos del paisaje siguen a la nave
+PREPARAR_MS = 1.5           # cuanto de cada paso se usa para ir armando los paisajes (ver paisajes/base.py)
 
 
 class Estrella:
@@ -66,21 +66,6 @@ class Mota:
         self.vida = vida
 
 
-def panal(ancho, alto, color):
-    # Una baldosa con hexagonos (se repite para llenar el fondo)
-    imagen = pygame.Surface((ancho, alto), pygame.SRCALPHA)
-    radio = 24
-    alto_hexagono = radio * math.sqrt(3)
-    for columna in range(-1, int(ancho / (radio * 1.5)) + 2):
-        for fila in range(-1, int(alto / alto_hexagono) + 2):
-            centro_x = columna * radio * 1.5
-            centro_y = fila * alto_hexagono + (alto_hexagono / 2 if columna % 2 else 0)
-            puntos = [(centro_x + math.cos(math.pi / 3 * i) * radio, centro_y + math.sin(math.pi / 3 * i) * radio)
-                      for i in range(6)]
-            pygame.draw.polygon(imagen, color, puntos, 2)
-    return imagen
-
-
 class Fondo:
     def __init__(self):
         # 90 estrellas cada 800 px de ancho
@@ -89,18 +74,10 @@ class Fondo:
         for _ in range(round(90 * escala)):
             self.estrellas.append(Estrella(random.randint(0, ANCHO), random.randint(0, ALTO),
                                            random.choice([1, 1, 1, 2, 2, 3])))
-        # Nebulosas y planetas, en orden de dibujo: primero lo mas lejano
-        self.objetos = []
-        self.agregar("nebulosa", 40 * escala, 60)
-        self.agregar("nebulosa", 480 * escala, 360, voltear=True)
-        self.agregar("planeta_chico", 660 * escala, 140)
-        self.agregar("planeta_chico", 150 * escala, 470)
-        self.agregar("planeta_grande", 520 * escala, 250)
         self.interpolador = Interpolador()
         # El sector actual y el anterior (para el cambio de colores en 4 etapas)
         self.sector = self.sector_anterior = SECTORES[0]
         self.transicion = 0             # pasos que le quedan al cambio de colores
-        self._tenidas = {}              # (imagen, tinte) -> imagen teñida (se tiñe una sola vez)
         # Ambiente
         self.motas = []
         self.pasos = 0
@@ -109,15 +86,17 @@ class Fondo:
         self.salto = 0                  # pasos que le quedan al salto al hiperespacio (o al aceleron)
         self.salto_pasos = HIPERESPACIO_PASOS   # cuanto dura el salto en curso...
         self.salto_velocidad = HIPERESPACIO_VELOCIDAD   # ...y que tan rapido va en lo mas rapido
-        self.desplazamiento_panal = 0
-        self._panal = None
         # El paisaje se corre un poco con el paralaje (y vuelve solo): ahora y en el paso anterior
         self.deriva = (0.0, 0.0)
         self.deriva_antes = (0.0, 0.0)
-
-    @property
-    def tinte(self):
-        return self.sector["tinte"]
+        # Cuanto avanzaste por el sector (el paisaje se acerca): la etapa a la que va y el
+        # avance que la sigue despacio (ahora y en el paso anterior, para dibujar interpolado)
+        self.etapa = ETAPA_MENU
+        self.avance = self.avance_antes = float(ETAPA_MENU)
+        self.avance_anterior = self.avance  # el del sector que se va (mientras cambia el color)
+        # Adonde miran los ojos del paisaje: sigue a la nave despacio (None = no hay nave)
+        self.mira = None
+        self.mirada = self.mirada_antes = (ANCHO / 2, ALTO / 2)
 
     @property
     def color(self):
@@ -130,19 +109,23 @@ class Fondo:
         self.sector_anterior = self.sector
         self.sector = sector
         self.transicion = 0 if instantaneo else TRANSICION_SECTOR
+        self.avance_anterior = self.avance
         if instantaneo:
             self.motas.clear()
             self.ondas.clear()
+            self.avance = self.avance_antes = float(self.etapa)
+        else:
+            self.avance = self.avance_antes = 0.0       # el paisaje nuevo llega desde lejos
 
-    def _imagen(self, objeto, tinte, apagado=False):
-        # La imagen del objeto teñida del sector y, jugando, mas oscura (se arma una sola vez)
-        if tinte is None and not apagado:
-            return objeto.imagen
-        clave = (id(objeto.imagen), tinte, apagado)
-        if clave not in self._tenidas:
-            imagen = objeto.imagen if tinte is None else recursos.tenir(objeto.imagen, tinte)
-            self._tenidas[clave] = recursos.apagar(imagen, BRILLO_FONDO_JUGANDO) if apagado else imagen
-        return self._tenidas[clave]
+    def ir_a_etapa(self, etapa, instantaneo=False):
+        # Que tan adentro del sector vas (ver arriba). El avance la alcanza de a poco
+        self.etapa = etapa
+        if instantaneo:
+            self.avance = self.avance_antes = float(etapa)
+
+    def mirar(self, x, y):
+        # Lo que tienen que seguir los ojos del paisaje (la nave); None = nada
+        self.mira = None if x is None else (x, y)
 
     def _etapa(self):
         # Avance del cambio de colores: 0, 0.25, 0.5 o 0.75 (1 = terminado), como en las
@@ -150,15 +133,6 @@ class Fondo:
         if self.transicion <= 0:
             return 1
         return int((1 - self.transicion / TRANSICION_SECTOR) * 4) / 4
-
-    def agregar(self, nombre, x, y, voltear=False):
-        # Si falta el sprite, simplemente no se agrega
-        imagen = recursos.sprite(nombre + ".png")
-        if imagen is None:
-            return
-        if voltear:
-            imagen = pygame.transform.flip(imagen, True, True)  # para que no se vean iguales
-        self.objetos.append(ObjetoFondo(imagen, x, y, PROFUNDIDAD[nombre]))
 
     # ---------- Cada paso ----------
 
@@ -180,31 +154,16 @@ class Fondo:
         return math.sin(math.pi * avance) * self.salto_velocidad
 
     def mover(self, empuje_x=0, empuje_y=0):
-        # Un paso de logica: cada capa cae a 0.6 * profundidad px, mas el empuje (paralaje)
-        self.interpolador.guardar(self.objetos + self.estrellas + self.motas)
+        # Un paso de logica: las estrellas caen a 0.6 * su velocidad px, mas el empuje (paralaje).
+        # Y los paisajes que falten se van armando de a poco (el de este sector, primero)
+        paisajes.preparar(PREPARAR_MS, primero=self.sector["ambiente"])
+        self.interpolador.guardar(self.estrellas + self.motas)
         self.pasos += 1
         salto = self.velocidad_salto()
         if self.salto > 0:
             self.salto -= 1
         if self.transicion > 0:
             self.transicion -= 1
-        for objeto in self.objetos:
-            ancho, alto = objeto.imagen.get_size()
-            objeto.x += empuje_x * objeto.profundidad
-            objeto.y += (0.6 + empuje_y) * objeto.profundidad
-            # Si sale por un costado entra por el otro
-            if objeto.x < -ancho:
-                objeto.x = ANCHO
-            elif objeto.x > ANCHO:
-                objeto.x = -ancho
-            # Si sale por arriba o por abajo vuelve por el otro lado, en otro lugar
-            if objeto.y > ALTO:
-                objeto.x = random.randint(-ancho // 2, ANCHO - ancho // 2)
-                objeto.y = -alto
-            elif objeto.y < -alto:
-                objeto.x = random.randint(-ancho // 2, ANCHO - ancho // 2)
-                objeto.y = ALTO
-
         for estrella in self.estrellas:
             estrella.x += empuje_x * estrella.velocidad
             estrella.y += (0.6 + empuje_y + salto) * estrella.velocidad
@@ -247,7 +206,14 @@ class Fondo:
         self.deriva_antes = self.deriva
         self.deriva = (self.deriva[0] * VUELVE_PAISAJE + empuje_x * DERIVA_PAISAJE,
                        self.deriva[1] * VUELVE_PAISAJE + empuje_y * DERIVA_PAISAJE)
-        self.desplazamiento_panal = (self.desplazamiento_panal + 0.3 + empuje_y * 0.3) % 84
+        self.avance_antes = self.avance
+        self.avance += (self.etapa - self.avance) * ACERCARSE
+        if abs(self.etapa - self.avance) < 0.001:
+            self.avance = float(self.etapa)
+        self.mirada_antes = self.mirada
+        destino = self.mira or (ANCHO / 2, ALTO / 2)
+        self.mirada = (self.mirada[0] + (destino[0] - self.mirada[0]) * MIRAR,
+                       self.mirada[1] + (destino[1] - self.mirada[1]) * MIRAR)
 
     def _de_otro_ambiente(self, mota, ambiente):
         # Las motas del sector anterior se van apagando de a poco al cambiar
@@ -296,7 +262,7 @@ class Fondo:
     # ---------- Dibujo ----------
 
     def dibujar(self, pantalla, fraccion=1, apagado=False):
-        # 'apagado': mientras se juega, nebulosas y planetas mas oscuros (BRILLO_FONDO_JUGANDO)
+        # 'apagado': mientras se juega, el paisaje mas oscuro (BRILLO_FONDO_JUGANDO)
         etapa = self._etapa()
         color = [round(a + (b - a) * etapa) for a, b in zip(self.sector_anterior["fondo"], self.sector["fondo"])]
         # El relampago titila dos veces; con DESTELLOS REDUCIDOS es un solo resplandor quieto
@@ -304,36 +270,32 @@ class Fondo:
         if self.relampago > 0 and titila:
             color = [min(110, c + 14) if i == 0 else c + 4 for i, c in enumerate(color)]
         pantalla.fill(color)
-        if self.sector["ambiente"] == "panal" and etapa == 1:
-            self._dibujar_panal(pantalla)
         for radio in self.ondas:
             pygame.draw.circle(pantalla, (22, 30, 64), (ANCHO // 2, ALTO // 2), int(radio), 2)
-        self._dibujar_paisaje(pantalla, fraccion, etapa, apagado)
-        with self.interpolador.aplicar(self.objetos + self.estrellas + self.motas, fraccion):
-            for objeto in self.objetos:
-                posicion = (en_grilla(objeto.x), en_grilla(objeto.y))      # (grilla de pixeles de arte)
-                if etapa < 1:
-                    # Durante el cambio: los colores viejos y encima los nuevos, cada vez mas
-                    pantalla.blit(self._imagen(objeto, self.sector_anterior["tinte"], apagado), posicion)
-                    if etapa > 0:
-                        nueva = self._imagen(objeto, self.tinte, apagado).copy()
-                        nueva.set_alpha(int(255 * etapa))
-                        pantalla.blit(nueva, posicion)
-                else:
-                    pantalla.blit(self._imagen(objeto, self.tinte, apagado), posicion)
+        with self.interpolador.aplicar(self.estrellas + self.motas, fraccion):
             self._dibujar_estrellas(pantalla)
+            # El paisaje va delante de las estrellas (las tapa: un planeta no deja ver lo que
+            # tiene atras) y detras de las motas, que estan cerca
+            self._dibujar_paisaje(pantalla, fraccion, etapa, apagado)
             for mota in self.motas:
                 self._dibujar_mota(pantalla, mota)
 
     def _dibujar_paisaje(self, pantalla, fraccion, etapa, apagado):
-        # El del sector (en la primera mitad del cambio de colores, todavia el del anterior).
-        # El tiempo son los pasos del fondo mas la fraccion: se ve suave a cualquier FPS
-        sector = self.sector if etapa >= 0.5 else self.sector_anterior
-        t = self.pasos - 1 + fraccion
-        dx = self.deriva_antes[0] + (self.deriva[0] - self.deriva_antes[0]) * fraccion
-        dy = self.deriva_antes[1] + (self.deriva[1] - self.deriva_antes[1]) * fraccion
-        luz = BRILLO_FONDO_JUGANDO if apagado else 1.0
-        paisajes.dibujar_paisaje(sector["ambiente"], pantalla, t, luz, dx, dy, self.desplazamiento_panal)
+        # El del sector (en la primera mitad del cambio de colores, todavia el del anterior,
+        # quieto donde estaba). Todo interpolado con la fraccion: se ve suave a cualquier FPS
+        def entre(antes, ahora):
+            return antes + (ahora - antes) * fraccion
+        if etapa >= 0.5:
+            sector, avance = self.sector, entre(self.avance_antes, self.avance)
+        else:
+            sector, avance = self.sector_anterior, self.avance_anterior
+        vista = paisajes.Vista(
+            t=self.pasos - 1 + fraccion,
+            luz=BRILLO_FONDO_JUGANDO if apagado else 1.0,
+            dx=entre(self.deriva_antes[0], self.deriva[0]), dy=entre(self.deriva_antes[1], self.deriva[1]),
+            avance=avance,
+            mira=(entre(self.mirada_antes[0], self.mirada[0]), entre(self.mirada_antes[1], self.mirada[1])))
+        paisajes.dibujar_paisaje(sector["ambiente"], pantalla, vista)
 
     def _dibujar_estrellas(self, pantalla):
         # Un pixel de arte cada una (mas oscuras las lejanas). Cada tanto una titila (una
@@ -353,11 +315,6 @@ class Fondo:
                 pantalla.fill((230, 230, 255), (x, y - PIXEL_ARTE, PIXEL_ARTE, PIXEL_ARTE * 3))
             else:
                 pantalla.fill(color, (x, y, PIXEL_ARTE, PIXEL_ARTE))
-
-    def _dibujar_panal(self, pantalla):
-        if self._panal is None or self._panal.get_width() != ANCHO:
-            self._panal = panal(ANCHO, ALTO + 84, (30, 22, 6))
-        pantalla.blit(self._panal, (0, en_grilla(self.desplazamiento_panal) - 84))
 
     def _dibujar_mota(self, pantalla, mota):
         x, y = int(mota.x) // 2 * 2, int(mota.y) // 2 * 2

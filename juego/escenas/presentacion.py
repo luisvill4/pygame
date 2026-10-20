@@ -17,8 +17,9 @@ Mientras tanto se preparan los giros de la nave (como en el Inicio): llegan list
 import pygame
 
 from juego import dibujo, interfaz, nave, recursos, accesibilidad
+from juego.fondo import ETAPA_MENU
 from juego.dibujo import texto, MINI, CHICA, MEDIA, GRANDE, TITULO
-from juego.config import (ANCHO, ALTO, CENTRO_X, BLANCO, AMARILLO, MAGENTA, CIAN, VERDE, ORO, TEXTO_SUAVE,
+from juego.config import (NOMBRE_JUEGO, ANCHO, ALTO, CENTRO_X, BLANCO, AMARILLO, MAGENTA, CIAN, VERDE, ORO, TEXTO_SUAVE,
                           TEXTO_APAGADO, VERSION)
 from juego.carteles import suave
 from juego.escenas.base import Escena
@@ -33,7 +34,7 @@ MS_SIN_SALTEAR = 250        # al empezar cada pantalla, las teclas se ignoran (n
 # El titulo
 NAVE_SUBE = (300, 1100)     # ms en que la nave sube desde abajo hasta su lugar
 LOGO_CAE = (500, 900)       # ms en que el logo cae (y a los 900, golpea)
-Y_LOGO = (200, 262)         # "CAZA" y "MONEDAS"
+Y_LOGO = (200, 262)         # las dos palabras del nombre (NOMBRE_JUEGO)
 Y_NAVE = 420
 NEGRO = (0, 0, 0)
 
@@ -54,6 +55,7 @@ TRIANGULO = [             # la señal de advertencia: un triangulo con "!"
 
 class Presentacion(Escena):
     ambiente = SILENCIO
+    etapa_paisaje = ETAPA_MENU
 
     def __init__(self, app):
         super().__init__(app)
@@ -193,7 +195,7 @@ class Presentacion(Escena):
         # El logo: cae acelerando y queda; con un brillo que lo cruza cada tanto
         cae = min(1, max(0, t - LOGO_CAE[0]) / (LOGO_CAE[1] - LOGO_CAE[0]))
         if cae > 0:
-            for palabra, y in zip(("CAZA", "MONEDAS"), Y_LOGO):
+            for palabra, y in zip(NOMBRE_JUEGO, Y_LOGO):
                 # Las dos palabras caen juntas (sin perder su separacion), acelerando
                 y_ahora = round(y - 420 * (1 - cae * cae)) // 2 * 2
                 dibujo.texto_3d(pantalla, palabra, TITULO, AMARILLO, MAGENTA, y_ahora, 6, None, CENTRO_X, "centro")

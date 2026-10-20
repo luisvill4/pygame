@@ -17,7 +17,7 @@ import os
 import pygame
 
 from juego import nave, dibujo, recursos, accesibilidad
-from juego.config import (CARPETA, ANCHO, ALTO, CENTRO_X, MS_POR_FRAME, ATRASO_MAXIMO, NOMBRE_CONFIG,
+from juego.config import (NOMBRE_JUEGO, CARPETA, ANCHO, ALTO, CENTRO_X, MS_POR_FRAME, ATRASO_MAXIMO, NOMBRE_CONFIG,
                           NOMBRE_RECORDS, NOMBRE_PROGRESO, SECTORES, AMARILLO, BLANCO)
 from juego.reloj import LimitadorFPS
 from juego.ventana import Ventana
@@ -41,7 +41,7 @@ class App:
         # despues del evento (con el de fabrica, mas grande, se nota el retraso)
         pygame.mixer.pre_init(44100, -16, 2, 512)
         pygame.init()
-        pygame.display.set_caption("Caza Monedas")
+        pygame.display.set_caption(" ".join(NOMBRE_JUEGO).title())
 
         self.ventana = Ventana()
         self.opciones = Opciones(os.path.join(carpeta_datos, NOMBRE_CONFIG))
@@ -99,6 +99,7 @@ class App:
         modo = modo or ModoArcade()
         self.efectos.reiniciar()
         self.fondo.ir_a_sector(SECTORES[modo.primer_sector() - 1], instantaneo=True)     # donde empieza
+        self.fondo.ir_a_etapa(0, instantaneo=True)                  # (su paisaje llega desde lejos)
         self.fondo.saltar_al_hiperespacio()                         # y llega volando
         partida = Partida(self.efectos, self.sonidos, self.entrada, self.records, self.opciones, dificultad,
                           self.progreso, modo=modo)

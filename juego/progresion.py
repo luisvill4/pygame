@@ -57,6 +57,7 @@ class Director:
         self.partida = partida
         self.numero_sector = partida.modo.primer_sector()     # (el arcade empieza siempre en el Cinturon)
         self.sector = SECTORES[self.numero_sector - 1]
+        self.sector_vencido = self.sector   # el del ultimo jefe vencido (se ve de fondo durante el cierre)
         self.fin_de_la_partida = math.inf   # cuando se cumple la partida (si el modo no sigue despues del jefe)
         self.tiempo_cartel_sector = -10000
         # El tramo en curso (None = no hay: el jefe o el cierre del sector)
@@ -133,6 +134,18 @@ class Director:
 
     def jefe_del_sector(self):
         return self.sector["jefe"]
+
+    def sector_del_paisaje(self):
+        # El sector que se ve de fondo: durante el cierre, todavia el del jefe vencido (su
+        # paisaje se calma); el nuevo llega con su cartel, al terminar el cierre
+        return self.sector_vencido if self.sector_por_empezar else self.sector
+
+    def etapa_del_paisaje(self):
+        # Que tan adentro del sector vas, para el paisaje del fondo (ver fondo.py): 1 a 4 los
+        # tramos, 5 el jefe y 6 el jefe vencido (el cierre, o la mision cumplida)
+        if self.sector_por_empezar or self.cerrando_sector() or self.partida.cumplida:
+            return 6
+        return self.numero_tramo or 5
 
     def _a_la_vez(self):
         # Cuantos escuadrones puede haber en pantalla (uno mas desde la segunda vuelta)
@@ -453,6 +466,7 @@ class Director:
         if not partida.modo.sigue_despues_del_jefe():
             self.fin_de_la_partida = self.fin_del_cierre    # (la historia: se cumple la mision)
             return
+        self.sector_vencido = self.sector
         self.cambiar_sector()
         self.tiempo_cartel_sector = self.fin_del_cierre
         # El sector nuevo empieza con la bitacora en blanco y, al rato, un desafio nuevo

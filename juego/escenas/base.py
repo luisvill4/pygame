@@ -25,6 +25,9 @@ class Escena:
     # El ambiente del bioma (sonido.AMBIENTES), igual que la musica: None = no lo cambio.
     # Fuera de la partida, SILENCIO
     ambiente = None
+    # La etapa del paisaje del fondo fuera de una partida (fondo.ETAPA_MENU en los menus).
+    # None = no la cambia: sigue la que venia (Listo, la Explosion, la Gasolinera, los dialogos)
+    etapa_paisaje = None
 
     def __init__(self, app):
         self.app = app
@@ -45,13 +48,21 @@ class Escena:
 
     def mover_fondo(self, partida=None):
         # Un paso del fondo (va en actualizar). Con una partida, el fondo ademas se corre
-        # al reves de la nave (paralaje)
-        relampago_antes = self.app.fondo.relampago
+        # al reves de la nave (paralaje), su paisaje sigue tu avance por el sector y sus ojos
+        # te siguen. Sin partida, la escena dice en que etapa va el paisaje (etapa_paisaje)
+        fondo = self.app.fondo
+        relampago_antes = fondo.relampago
         if partida is not None:
-            self.app.fondo.ir_a_sector(partida.director.sector)
-            self.app.fondo.mover(-partida.nave.vx * REACCION_PARALAJE, -partida.nave.vy * REACCION_PARALAJE)
+            director = partida.director
+            fondo.ir_a_sector(director.sector_del_paisaje())
+            fondo.ir_a_etapa(director.etapa_del_paisaje())
+            fondo.mirar(*partida.nave.centro())
+            fondo.mover(-partida.nave.vx * REACCION_PARALAJE, -partida.nave.vy * REACCION_PARALAJE)
         else:
-            self.app.fondo.mover()
+            if self.etapa_paisaje is not None:
+                fondo.ir_a_etapa(self.etapa_paisaje)
+            fondo.mirar(None, None)
+            fondo.mover()
         if self.app.fondo.relampago > relampago_antes:
             self.app.sonidos.reproducir_luego("trueno", 450)   # el trueno llega despues del destello
 

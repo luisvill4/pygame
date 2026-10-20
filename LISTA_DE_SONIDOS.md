@@ -1,4 +1,4 @@
-# Lista de sonidos — Caza Monedas
+# Lista de sonidos — La Marea
 
 Esta es la lista de trabajo del sonido: cada sonido del catálogo de `MAPA_DE_AUDIO.md` con su **partitura** (notas, armonía, timbre y duración), lista para componerla con **el estudio** (`herramientas/componer.py`, ver CLAUDE.md, "El estudio"). La vamos completando de a poco: cuando un sonido se compone y se conecta al juego, se marca acá.
 

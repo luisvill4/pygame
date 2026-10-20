@@ -1,4 +1,4 @@
-# Caza Monedas
+# La Marea
 
 Juego arcade 2D hecho con Pygame: una nave recoge monedas, esquiva enemigos y pelea contra jefes.
 
@@ -170,7 +170,7 @@ Cada cosa tiene su lugar, así nunca se pisan:
 - **Abajo al centro, los logros.**
 - **De lado a lado, los grandes momentos:** ¡JEFE VENCIDO! (con el premio), el rango del sector (las estrellas salen de a una y al final cae la letra como un sello) y, al volver de la gasolinera, el nombre del sector nuevo.
 
-Todos se vuelven casi transparentes cuando tienen algo abajo (la nave, la moneda, un enemigo, una bala), así nunca te tapan el juego. Mientras juegas, las nebulosas y los planetas del fondo se ven más oscuros que en los menús: así lo que importa se lee primero.
+Todos se vuelven casi transparentes cuando tienen algo abajo (la nave, la moneda, un enemigo, una bala), así nunca te tapan el juego. Mientras juegas, el paisaje del fondo se ve más oscuro que en los menús: así lo que importa se lee primero.
 
 ### Sectores y jefes
 El viaje pasa por 5 **sectores**, cada uno con su ambiente (asteroides, brasas, luciérnagas, un panal gigante, polvo que cae en un agujero negro), su ruta de tramos y **su jefe**, que llega cada 5 niveles. Al vencerlo se pasa al sector siguiente; después del último se vuelve a empezar, con escuadrones más grandes.
@@ -261,7 +261,7 @@ juego/
   haptica.py            # la vibracion del mando: patrones (en config.VIBRACIONES) y prioridades
   sonido.py  ventana.py  guardado.py  recursos.py
   dibujo.py  efectos.py  fondo.py  hud.py
-  paisajes.py           # la animacion del fondo de cada sector (el gigante anillado, el sol, la aurora...)
+  paisajes/             # el paisaje vivo de cada sector (un archivo por sector, color cycling: ver base.py)
   accesibilidad.py      # temblor, destellos y CRT: todos los efectos le preguntan a este modulo
 tests/                  # pytest
 herramientas/componer.py          # el estudio: compone toda la musica y los efectos (y efectos/fichas.json)

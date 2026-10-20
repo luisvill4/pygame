@@ -1,5 +1,5 @@
 """
-Caza Monedas: juego arcade 2D hecho con Pygame.
+La Marea: juego arcade 2D hecho con Pygame.
 
 Mapa del paquete (cada modulo tiene una sola responsabilidad):
 
@@ -11,7 +11,7 @@ Mapa del paquete (cada modulo tiene una sola responsabilidad):
     guardado.py     records.json y config.json
     dibujo.py       ayudas de dibujo: texto, marcos, efecto CRT...
     efectos.py      particulas, textos flotantes, temblor y destello
-    fondo.py        estrellas, nebulosas y planetas con paralaje
+    fondo.py        estrellas con paralaje, el paisaje y las particulas de cada sector
     hud.py          marcador (puntos, vidas, dash, power-ups activos) y la llegada del jefe
     avisos.py       la cola de avisos de arriba (salen de a uno)
     carteles.py     como se ven los carteles: avisos, fichas, logro, momentos y rango

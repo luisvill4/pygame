@@ -16,8 +16,9 @@ import math
 import pygame
 
 from juego import dibujo, nave, recursos, interfaz
+from juego.fondo import ETAPA_MENU
 from juego.dibujo import texto, MINI, CHICA, TITULO
-from juego.config import (ANCHO, ROJO, BLANCO, AMARILLO, MAGENTA, CIAN, GRIS, NARANJA, MS_CUADRO_ENEMIGO,
+from juego.config import (NOMBRE_JUEGO, ANCHO, ROJO, BLANCO, AMARILLO, MAGENTA, CIAN, GRIS, NARANJA, MS_CUADRO_ENEMIGO,
                           DIFICULTADES, ORDEN_DIFICULTADES, JEFE_CADA_NIVELES, FILAS_RECORDS, TEXTO_SUAVE,
                           TEXTO_APAGADO, LINEA_APAGADA)
 from juego.entrada import ACEPTAR, IZQUIERDA, DERECHA, ARRIBA, ABAJO, PESTANA_ANTERIOR, PESTANA_SIGUIENTE
@@ -68,6 +69,7 @@ def altura_nave():
 class Inicio(Escena):
     ambiente = SILENCIO
     musica = "menu"
+    etapa_paisaje = ETAPA_MENU
 
     def __init__(self, app):
         super().__init__(app)
@@ -177,7 +179,7 @@ class Inicio(Escena):
 
     def _dibujar_logo(self, pantalla):
         # El titulo con relieve, un brillo que lo cruza cada tanto y el lema
-        for palabra, y in (("CAZA", 104), ("MONEDAS", 162)):
+        for palabra, y in zip(NOMBRE_JUEGO, (104, 162)):
             dibujo.texto_3d(pantalla, palabra, TITULO, AMARILLO, MAGENTA, y, 6, None, IZQUIERDA_X, "izquierda")
             self._brillo(pantalla, palabra, y)
         texto(pantalla, "ATRAPA.  ESQUIVA.  SOBREVIVE.", CHICA, CIAN, IZQUIERDA_X, 218, alinear="izquierda")

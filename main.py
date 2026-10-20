@@ -1,5 +1,5 @@
 """
-Caza Monedas: arranca el juego.
+La Marea: arranca el juego.
 
 Todo el codigo esta en la carpeta juego/ (ver juego/__init__.py para el mapa).
 """

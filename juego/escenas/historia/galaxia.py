@@ -31,6 +31,7 @@ import math
 import pygame
 
 from juego import dibujo, interfaz, nave, accesibilidad, recursos
+from juego.fondo import ETAPA_MENU
 from juego.dibujo import texto, CHICA, MEDIA, MINI
 from juego.config import (ANCHO, FONDO, SECTORES, ROJO, TEXTO, TEXTO_SUAVE, TEXTO_APAGADO, LINEA_APAGADA, VERDE,
                           CIAN, AMARILLO, VIOLETA, COMPAS_UNIDAD, MAREA_ANIOS, BLANCO, CONTORNO, VIAJE_LARGO_ANIOS,
@@ -70,6 +71,7 @@ FLECHAS = {(1, 0): ["X...", "XX..", "XXX.", "XXXX", "XXX.", "XX..", "X..."],
 class Galaxia(Escena):
     musica = "menu"
     ambiente = SILENCIO
+    etapa_paisaje = ETAPA_MENU
 
     def __init__(self, app, elegida=None):
         super().__init__(app)

@@ -1,4 +1,4 @@
-# Mapa de audio — Caza Monedas
+# Mapa de audio — La Marea
 
 Este documento es el plan de sonido del juego. Lista **todo lo que pasa en el juego** (cada escena, acción, enemigo, fase de jefe, cartel y menú), con lo que suena hoy y lo que se propone que suene. La idea es llegar a un sonido de nivel "triple A" **sin saturar**: cada sonido tiene un significado, una prioridad y un límite.
 
