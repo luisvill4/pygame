@@ -15,12 +15,13 @@ sola linea (se le pregunta al mismo escalador donde termina cada fila).
 import pygame
 
 from juego import accesibilidad
-from juego.config import RESOLUCIONES, PIXEL_ARTE
+from juego.config import RESOLUCIONES, RESOLUCIONES_NAVEGADOR, EN_NAVEGADOR, PIXEL_ARTE
 
 
 class Ventana:
     def __init__(self):
-        self.alto_escritorio = pygame.display.get_desktop_sizes()[0][1]
+        # (en el navegador no hay escritorio: la pagina decide el tamaño)
+        self.alto_escritorio = 0 if EN_NAVEGADOR else pygame.display.get_desktop_sizes()[0][1]
         self.superficie = None
         self._lineas = None         # (clave, capa) de las lineas CRT para el tamaño actual
         self._zona = None           # (clave, subsuperficie) donde va el lienzo en la ventana actual
@@ -30,6 +31,8 @@ class Ventana:
     def resoluciones(self):
         # Las que caben en el monitor (80 px de margen para la barra de tareas y el
         # titulo de la ventana); la pantalla completa siempre esta
+        if EN_NAVEGADOR:
+            return RESOLUCIONES_NAVEGADOR
         return [r for r in RESOLUCIONES
                 if r[0] == "COMPLETA" or r[2] + 80 <= self.alto_escritorio]
 

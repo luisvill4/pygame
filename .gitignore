@@ -6,3 +6,6 @@ __pycache__/
 records.json
 config.json
 progreso.json
+
+# La version para el navegador (python herramientas/web.py)
+build_web/

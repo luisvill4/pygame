@@ -5,6 +5,7 @@ Aqui van SOLO valores (numeros, colores, textos), nada de pygame ni de logica.
 Asi se puede cambiar la dificultad sin miedo a romper nada.
 """
 import os
+import sys
 
 # El nombre del juego: la ventana y el logo (la presentacion y el inicio), una palabra por renglon
 NOMBRE_JUEGO = ("LA", "MAREA")
@@ -45,6 +46,11 @@ ATRASO_MAXIMO = 250             # ms: si la ventana se trabo mas que esto, no se
 # Tamaños de ventana (nombre, ancho, alto)
 RESOLUCIONES = [("1066x600", 1066, 600), ("1280x720", 1280, 720), ("1600x900", 1600, 900),
                 ("1920x1080", 1920, 1080), ("COMPLETA", 0, 0)]
+
+# El juego corre en el navegador (pygbag lo compila a WebAssembly: "emscripten"). Ahi la
+# pagina escala el lienzo sola, asi que hay un solo tamaño: el del lienzo
+EN_NAVEGADOR = sys.platform == "emscripten"
+RESOLUCIONES_NAVEGADOR = [("NAVEGADOR", ANCHO, ALTO)]
 VOLUMEN_MAX = 10                # pasos de la barra de volumen (tambien es el volumen de fabrica)
 VERSION = "1.0"                 # se ve abajo en la pantalla de titulo
 

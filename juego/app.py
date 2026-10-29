@@ -12,13 +12,15 @@ Bucle con "paso fijo" (fixed timestep):
   En cada cuadro se corren los pasos de logica que "tocan" segun el tiempo real que
   paso (a 30 FPS, dos por cuadro; a 144, a veces ninguno) y se dibuja interpolado.
 """
+import asyncio
 import os
+import time
 
 import pygame
 
 from juego import nave, dibujo, recursos, accesibilidad
 from juego.config import (NOMBRE_JUEGO, CARPETA, ANCHO, ALTO, CENTRO_X, MS_POR_FRAME, ATRASO_MAXIMO, NOMBRE_CONFIG,
-                          NOMBRE_RECORDS, NOMBRE_PROGRESO, SECTORES, AMARILLO, BLANCO)
+                          NOMBRE_RECORDS, NOMBRE_PROGRESO, SECTORES, AMARILLO, BLANCO, EN_NAVEGADOR)
 from juego.reloj import LimitadorFPS
 from juego.ventana import Ventana
 from juego.guardado import Opciones, TablaRecords, Progreso
@@ -143,7 +145,7 @@ class App:
             self.sonidos.aplicar_volumen(opciones)
             opciones.guardar()
             self.avisar("SONIDO: " + ("NO" if opciones.silencio else "SI"))
-        if self.entrada.pulso(PANTALLA_COMPLETA):
+        if self.entrada.pulso(PANTALLA_COMPLETA) and not EN_NAVEGADOR:     # (ahi manda la pagina)
             # F11: pantalla completa, o vuelve a la ventana de antes
             if opciones.resolucion == "COMPLETA":
                 nombres = self.ventana.nombres()
@@ -201,3 +203,21 @@ class App:
             ms_reales = self.limitador.esperar(self.opciones.fps)
             self.cuadro(ms_reales)
         pygame.quit()
+
+    async def ejecutar_en_navegador(self, cada=5):
+        # El mismo bucle, pero en el navegador (pygbag): no se puede dormir esperando el
+        # proximo cuadro porque se congela la pagina. Cada cuadro le devuelve el control
+        # al navegador (await asyncio.sleep(0)) y el navegador lo llama de nuevo cuando
+        # refresca la pantalla (60 veces por segundo en casi todos los celulares).
+        # Cada 'cada' segundos escribe en la consola cuantos FPS logro (la prueba del port)
+        anterior = time.perf_counter()
+        cuadros, desde = 0, anterior
+        while self.ejecutando:
+            ahora = time.perf_counter()
+            self.cuadro((ahora - anterior) * 1000)
+            anterior = ahora
+            cuadros += 1
+            if ahora - desde >= cada:
+                print("[port-web] FPS: %.1f" % (cuadros / (ahora - desde)))
+                cuadros, desde = 0, ahora
+            await asyncio.sleep(0)
