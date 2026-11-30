@@ -10,7 +10,7 @@ Tiempo:     titila (un parpadeo que respeta DESTELLOS REDUCIDOS), vaiven, avance
 Texto:      rotulo (con contorno: se lee sobre cualquier dibujo)
 
 Reglas: nada parpadea mas rapido que PARPADEO_MINIMO (3 veces por segundo como mucho) y no hay
-destellos de todo el escenario: lo que tiene que "brillar" lo hace con dibujo.halo.
+destellos de todo el escenario: lo que brilla lo hace con colores claros, sin resplandor.
 """
 import math
 import random
@@ -189,7 +189,6 @@ def galaxia(pantalla, cx, cy, radio, giro, colores, semilla, puntos=700, estirar
         pantalla.fill(color, (g(x), g(y), 2, 2))
     pantalla.fill(colores[1], (g(cx) - 6, g(cy) - 4, 12, 8))     # el nucleo
     pantalla.fill(colores[0], (g(cx) - 4, g(cy) - 2, 8, 4))
-    dibujo.halo(pantalla, cx, cy, radio // 4, colores[1])
 
 
 def nube(pantalla, cx, cy, radio, colores, semilla, puntos=220):
@@ -207,7 +206,6 @@ def nube(pantalla, cx, cy, radio, colores, semilla, puntos=220):
             fraccion = min(1.0, distancia / radio)
         color = colores[min(len(colores) - 1, int(fraccion * len(colores)))]
         pantalla.fill(color, (g(x), g(y), 2, 2))
-    dibujo.halo(pantalla, cx, cy, radio // 2, colores[1])
 
 
 def frente_de_la_marea(pantalla, zona, borde, t, hacia="izquierda"):
@@ -288,7 +286,6 @@ def agujero_negro(pantalla, cx, cy, radio, t, color=(140, 190, 255), achatado=0.
             pantalla.fill(tono, (g(x), g(y), 2, 2))
         if detras:
             # la luz que el agujero dobla por encima (el anillo de fotones) y el negro
-            dibujo.halo(pantalla, cx, cy, radio * 1.6, color, 0.6)
             for paso in range(0, 360, 4):
                 a = math.radians(paso)
                 pantalla.fill(caliente, (g(cx + math.cos(a) * (radio + 2)), g(cy + math.sin(a) * (radio + 2)), 2, 2))
@@ -381,13 +378,12 @@ def alondra(pantalla, x, y, t=0, escala=2, mira="arriba", llama=1.0, imagen=None
             else:
                 izq = x + dx * (mitad - 6) if dx > 0 else x + dx * (mitad - 6) - l
                 pantalla.fill(color, (g(izq), g(y) - a // 2 // 2 * 2, l, a))
-        dibujo.halo(pantalla, x + dx * mitad, y + dy * mitad, 8 * escala, NARANJA, 0.5)
     dibujo.pegar(pantalla, base, x, y, centrado=True)
     return base.get_width()
 
 
 def moneda(pantalla, x, y, t, escala=1, tinte=None, rapidez=6):
-    # La moneda girando (la del juego), con su brillo de energia. 'tinte': la blanca de las firmas
+    # La moneda girando (la del juego). 'tinte': la blanca de las firmas
     from juego.moneda import imagen_moneda          # (importarla arriba traeria todo el juego)
     cuadros = recursos.hoja("moneda_giro.png", 20)
     imagen = cuadros[int(t // rapidez) % len(cuadros)] if cuadros else imagen_moneda()
@@ -395,7 +391,6 @@ def moneda(pantalla, x, y, t, escala=1, tinte=None, rapidez=6):
         imagen = recursos.tenir(imagen, tinte)
     if escala != 1:
         imagen = pygame.transform.scale(imagen, (imagen.get_width() * escala, imagen.get_height() * escala))
-    dibujo.halo(pantalla, x, y, 8 * escala, tinte or AMARILLO, 0.7)
     dibujo.pegar(pantalla, imagen, x, y, centrado=True)
 
 
@@ -501,7 +496,6 @@ def estacion(pantalla, cx, cy, t, pixel=4, luces=True):
         pantalla.fill(metal, (cx + g(i * 4 * k), cuerpo.top - mastil + abs(i) * 2, max(2, g(4 * k)), 2))
     if luces and titila(t, 100):
         pantalla.fill(ROJO, (cx - 2, cuerpo.top - mastil - 4, 4, 4))
-    dibujo.halo(pantalla, cx, cy, g(40 * k), AMARILLO, 0.35)
     return cuerpo
 
 

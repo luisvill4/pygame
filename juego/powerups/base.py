@@ -113,5 +113,4 @@ class Capsula:
         return pygame.Rect(self.x - TAMANO // 2, self.y - TAMANO // 2, TAMANO, TAMANO)
 
     def dibujar(self, pantalla):
-        dibujo.halo(pantalla, self.x, self.y, 30, self.powerup.color)
         self.powerup.dibujar_capsula(pantalla, self.x, self.y)

@@ -42,12 +42,14 @@ Al elegir **JUGAR** se elige la dificultad (FÁCIL, NORMAL, DIFÍCIL o PESADILLA
   de los ladrones, el agujero negro, El Último...). Durante el juego te habla la radio (Inés,
   desde la base) sin pausar nada. En las escenas, **IZQ** vuelve al renglón anterior y **ESC**
   pregunta antes de saltear (otra vez ESC saltea). El guion completo está en `GUION.md`.
-  - La **galaxia** se recorre libre: las misiones están marcadas y entre ellas hay sistemas
-    para explorar. Cuanto más lejos de casa, más peligro (y más piezas). Las flechas eligen el
-    sistema más cercano hacia ese lado (una flechita amarilla muestra adónde lleva cada una) y
-    LB/RB (Q/E) saltan a los lugares a los que ya se puede viajar.
+  - La **galaxia** es una carta de navegación con cinco columnas, una por bioma, de casa (a la
+    izquierda) al Abismo. Las misiones están marcadas y entre ellas hay sistemas para explorar.
+    Cuanto más lejos de casa, más peligro (y más piezas). Se maneja como un menú: **IZQ/DER**
+    (o LB/RB, Q/E) cambian de bioma y **ARRIBA/ABAJO** eligen el sistema. La columna elegida
+    se abre con los nombres y lo que cuesta ir, y de fondo aparece el paisaje de ese bioma.
   - **El tiempo es relativo:** para Alba un viaje son horas, pero en la Estación Umbral pasan
-    meses, y la Marea llega en el año 6 (se ve avanzar en el mapa). Cerca del Abismo el tiempo
+    meses, y la Marea llega en el año 6 (en el mapa sube como agua roja desde abajo de cada
+    columna y tapa lo que ya se tragó). Cerca del Abismo el tiempo
     se estira todavía más. Un viaje largo pregunta antes de salir. Explorarlo todo no se puede:
     si llegas tarde, la historia cambia.
   - Las **piezas** compran mejoras para siempre en el **Hangar** (P en la galaxia), como el
@@ -201,7 +203,7 @@ Las peleas son un **baile**: cada jefe avisa antes de atacar, ataca al ritmo de 
 
 **Opciones** tiene tres secciones, a la izquierda: se cambia con **LB/RB** (o **Q/E**). Debajo de cada opción hay una explicación de lo que hace:
 
-- **VIDEO:** RESOLUCION, FPS, CRT (las líneas de pantalla antigua: NO, SUAVE o NORMAL), ESCALADO (NITIDO, o SUAVE para que en pantallas grandes todos los píxeles se vean del mismo tamaño; es un poco más lento) y NEON (el brillo de las balas, la moneda, las cápsulas y las explosiones: NO, SUAVE o NORMAL).
+- **VIDEO:** RESOLUCION, FPS, CRT (las líneas de pantalla antigua: NO, SUAVE o NORMAL) y ESCALADO (NITIDO, o SUAVE para que en pantallas grandes todos los píxeles se vean del mismo tamaño; es un poco más lento).
 - **SONIDO:** tres barras: VOLUMEN (el de todo), MUSICA y EFECTOS (en 0 no suenan). La tecla **M** calla todo y lo vuelve a encender sin tocar las barras. Y LATIDO: un latido suave cuando te queda una sola vida.
 
 **Música:** cada pantalla tiene su tema y al cambiar se cruzan con un fundido: uno tranquilo en los menús, el de siempre al jugar, uno rápido contra los jefes y uno con swing en la gasolinera. Toda la música y los efectos están hechos con código, en el estudio: `python herramientas/componer.py` los vuelve a generar (las melodías están escritas como una grilla de notas, fáciles de cambiar). Los premios, los power-ups y la interfaz **siguen al acorde** de la música (cada uno está compuesto en 11 versiones, una por color de acorde), y el mezclador cuida que la suma de todo nunca sature. CLAUDE.md (sección "Sonido y música") explica la notación, los instrumentos y cómo agregar un tema o un efecto al juego.

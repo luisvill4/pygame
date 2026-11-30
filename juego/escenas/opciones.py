@@ -25,7 +25,7 @@ import pygame
 from juego import dibujo, interfaz, recursos
 from juego.dibujo import texto, CHICA, MEDIA
 from juego.config import (ANCHO, CIAN, AMARILLO, BLANCO, GRIS, VERDE, VOLUMEN_MAX, FRECUENCIAS, ORDEN_VIBRACION,
-                          ORDEN_TEMBLOR, ORDEN_DESTELLOS, ORDEN_CRT, ORDEN_NEON, ORDEN_ESCALADO, ORDEN_TEXTO,
+                          ORDEN_TEMBLOR, ORDEN_DESTELLOS, ORDEN_CRT, ORDEN_ESCALADO, ORDEN_TEXTO,
                           TEXTO_SUAVE, LINEA_APAGADA, FILA_ELEGIDA)
 from juego.entrada import (ACEPTAR, VOLVER, ARRIBA, ABAJO, IZQUIERDA, DERECHA, PESTANA_ANTERIOR,
                            PESTANA_SIGUIENTE)
@@ -225,8 +225,6 @@ AJUSTES = [
           "LINEAS DE PANTALLA ANTIGUA. BAJALAS SI TE CUESTA LEER."),
     Lista("ESCALADO", "VIDEO", "escalado", ORDEN_ESCALADO,
           "SUAVE: TODOS LOS PIXELES IGUALES EN PANTALLAS GRANDES (MAS LENTO).", vuelta=True),
-    Lista("NEON", "VIDEO", "neon", ORDEN_NEON,
-          "EL BRILLO DE LAS BALAS, LA MONEDA, LAS CAPSULAS Y LAS EXPLOSIONES."),
     Volumen("VOLUMEN", "SONIDO", "volumen",
             "EL VOLUMEN DE TODO. LA TECLA M ACTIVA Y DESACTIVA EL SONIDO."),
     Volumen("MUSICA", "SONIDO", "volumen_musica", "LA MUSICA DE FONDO. EN 0 NO SUENA."),

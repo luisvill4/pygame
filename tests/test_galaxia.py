@@ -13,7 +13,7 @@ from juego.enemigos import TIPOS_ENEMIGO
 from juego.escuadrones import FORMACIONES
 from juego.objetivos import crear_objetivo
 from juego.guardado import Progreso
-from juego.historia import galaxia, tiempo, hangar
+from juego.historia import galaxia, tiempo, hangar, modulos
 from juego.historia.galaxia import todos_los_sistemas, sistema, peligro, costo_viaje, UMBRAL
 from juego.historia.exploracion import ModoExploracion, ruta_del_sistema
 from juego.historia.ecos import ECOS
@@ -145,17 +145,78 @@ def viajar(app, escena, id_sistema):
     avanzar(app, VIAJE_PASOS + 2)
 
 
-def test_las_flechas_eligen_el_sistema_de_ese_lado(app):
+def test_al_abrir_el_cursor_esta_en_la_mision_que_sigue(app):
     escena = ir_a_la_galaxia(app)
+    assert app.progreso.ubicacion == UMBRAL and escena.elegida == "M1"     # (en casa no hay nada que hacer)
+    app.progreso.misiones = {1}
+    assert Galaxia(app).elegida == "M2"
+    app.progreso.ubicacion = "M1"
+    assert Galaxia(app).elegida == "M1"                     # fuera de casa: donde esta la Alondra
+
+
+def test_las_flechas_se_mueven_por_la_carta_como_por_un_menu(app):
+    escena = ir_a_la_galaxia(app)
+    columna, fila = escena.lugar_en_la_carta(sistema("M1"))
+    tecla(pygame.K_DOWN)
+    avanzar(app)
+    assert escena.lugar_en_la_carta(sistema(escena.elegida)) == (columna, fila + 1)     # abajo, en el mismo bioma
     tecla(pygame.K_RIGHT)
     avanzar(app)
-    assert escena.elegida == "M1"
+    assert escena.lugar_en_la_carta(sistema(escena.elegida)) == (columna + 1, fila + 1)  # al lado, a la misma altura
+    tecla(pygame.K_LEFT)
+    avanzar(app)
     tecla(pygame.K_UP)
     avanzar(app)
-    assert sistema(escena.elegida).lugar[1] < sistema("M1").lugar[1]
-    tecla(pygame.K_LEFT)
-    avanzar(app, 30)                    # (la camara lo sigue)
-    assert escena.elegida != "M1"
+    assert escena.elegida == "M1"                           # y se vuelve por donde se vino
+    for _ in range(4):
+        tecla(pygame.K_LEFT)                                # en la punta no se da la vuelta
+        avanzar(app)
+    assert escena.lugar_en_la_carta(sistema(escena.elegida))[0] == 0
+
+
+def test_lb_y_rb_cambian_de_bioma_y_el_fondo_lo_sigue(app):
+    escena = ir_a_la_galaxia(app)
+    tecla(pygame.K_e)
+    avanzar(app)
+    elegido = sistema(escena.elegida)
+    assert escena.lugar_en_la_carta(elegido)[0] == 1 and app.fondo.sector is elegido.bioma
+    tecla(pygame.K_q)
+    avanzar(app)
+    assert escena.lugar_en_la_carta(sistema(escena.elegida))[0] == 0
+
+
+def test_cada_bioma_entra_en_su_columna(app):
+    from juego.escenas.historia.galaxia import FILAS, ANCHO_ABIERTA, NOMBRE_X
+    escena = ir_a_la_galaxia(app)
+    app.progreso.misiones = {1, 2, 3, 4, 5}
+    app.progreso.fragmentos |= {"F02", "F04", "F07"}            # (con la oculta a la vista)
+    vistos = []
+    for columna in range(len(galaxia.ZONAS)):
+        filas = escena.filas(columna)
+        assert 0 < len(filas) <= FILAS, columna
+        vistos += filas
+        for uno in filas:               # el nombre, sin pisar el modulo ni el candado de la derecha
+            assert recursos.fuente(dibujo.CHICA).size(uno.nombre)[0] <= ANCHO_ABIERTA - NOMBRE_X - 70, uno.nombre
+    assert sorted(uno.id for uno in vistos) == sorted(uno.id for uno in escena.sistemas())
+    motivos = ["NECESITA %s 2." % modulo.nombre for modulo in modulos.POR_PELIGRO.values()]
+    motivos += ["LA MAREA LLEGA ANTES QUE TU.", "CUMPLE LA MISION 5 PRIMERO.", "VIAJE +9.9 AÑOS (LARGO)"]
+    for motivo in motivos:              # el renglon chico de abajo del nombre
+        assert recursos.fuente(dibujo.MINI).size(motivo)[0] <= ANCHO_ABIERTA - NOMBRE_X - 70, motivo
+
+
+@pytest.mark.parametrize("anios", [5.2, 5.9, 6.4, 8.0, 12.0])
+def test_la_marea_sube_justo_hasta_lo_que_se_trago(app, anios):
+    escena = ir_a_la_galaxia(app)
+    frente = tiempo.frente_de_la_marea(anios)
+    for columna in range(len(galaxia.ZONAS)):
+        rect = escena.rect_columna(columna)
+        borde = escena._borde_de_la_marea(columna, rect, frente)
+        for uno in escena.filas(columna):
+            y = escena.en_pantalla(uno)[1]
+            if tiempo.tragado(uno, anios):
+                assert borde is not None and borde < y, uno.id         # bajo el agua
+            else:
+                assert borde is None or borde >= y, uno.id             # todavia afuera
 
 
 def test_viajar_gasta_años_en_la_umbral_y_deja_la_nave_alla(app):
@@ -354,17 +415,6 @@ def test_desde_cualquier_sistema_se_llega_a_todos(app):
                 vistos.add(otro)
                 pendientes.append(otro)
         assert vistos == set(vecinos), inicio
-
-
-def test_lb_y_rb_saltan_a_donde_se_puede_ir(app):
-    escena = ir_a_la_galaxia(app)
-    tecla(pygame.K_e)
-    avanzar(app)
-    assert escena.elegida == "M1"                   # al principio, lo unico abierto
-    app.progreso.hangar["escudo_termico"] = 1
-    tecla(pygame.K_e)
-    avanzar(app)
-    assert escena.elegida != "M1" and escena.por_que_no(sistema(escena.elegida)) is None
 
 
 def test_al_principio_todo_esta_bloqueado_menos_la_primera_mision(app):

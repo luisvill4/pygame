@@ -1,28 +1,31 @@
 """
-GALAXIA: el centro del modo historia. Un mapa mas grande que la pantalla: la camara sigue al
-sistema elegido.
+GALAXIA: el centro del modo historia. Una CARTA DE NAVEGACION: la galaxia entera en pantalla,
+en cinco columnas, una por bioma (de la Umbral, a la izquierda, al Abismo).
 
     - Las MISIONES de la historia (en orden: se puede jugar la primera, las cumplidas y la que
       sigue a una cumplida), los SISTEMAS LIBRES (cuanto mas lejos de la Umbral, mas peligro y
       mas piezas) y la ESTACION UMBRAL, la casa (historia/galaxia.py).
     - VIAJAR CUESTA AÑOS (historia/tiempo.py): la Alondra vuela hasta el sistema mientras corre
-      el reloj, y al llegar, si paso un año, Ines manda su mensaje. El frente de la Marea avanza
-      desde la izquierda: a los 6 años se traga la Umbral. Un VIAJE LARGO (VIAJE_LARGO_ANIOS) o
-      uno que cruza un año en que la historia cambia (tiempo.HITOS) pregunta antes de salir.
+      el reloj, y al llegar, si paso un año, Ines manda su mensaje. Un VIAJE LARGO
+      (VIAJE_LARGO_ANIOS) o uno que cruza un año en que la historia cambia (tiempo.HITOS)
+      pregunta antes de salir.
+    - LA MAREA SUBE: llega desde la izquierda y en cada columna sube desde abajo, porque cada
+      columna esta ordenada de abajo (lo mas cerca de la Umbral, lo primero que se traga) a
+      arriba (lo mas lejos). Asi el agua roja tapa justo lo que ya no se puede visitar.
     - TODO SISTEMA LIBRE ESTA BLOQUEADO al principio: tiene un PELIGRO AMBIENTAL (calor,
-      esporas, panal, gravedad) y para entrar hace falta su modulo (historia/modulos.py). Al lado
-      de cada uno va el icono de su modulo (brillante si falta) y un CANDADO si no se puede ir.
+      esporas, panal, gravedad) y para entrar hace falta su modulo (historia/modulos.py). Lo
+      bloqueado lleva un CANDADO (una forma, no solo un color).
     - El panel de abajo dice todo del sistema elegido: peligro, cuanto cuesta el viaje, en que
       año llegas, si tiene dilatacion y que encontraste ahi.
 
-COMO SE ELIGE (pedido del usuario: "no se pueden seleccionar bien"; antes las flechas buscaban
-el mas cercano en un cono y saltaban a lugares inesperados). Reglas fijas, siempre iguales:
-    DIRECCIONES             el mas cercano hacia ese lado, prefiriendo el que esta mas derecho:
-                            lo que se corre de costado cuenta doble (DESVIO). Un test comprueba
-                            que desde cualquier sistema se llega a todos
-    LB / RB (Q / E)         el anterior o siguiente (de izquierda a derecha) al que SE PUEDE VIAJAR
-En el mapa, una flechita arriba de cada vecino dice a donde lleva cada direccion; el cursor no
-titila y lleva el nombre del sistema; el bioma elegido se nombra grande abajo.
+COMO SE ELIGE (pedido del usuario: el mapa libre "era poco intuitivo y desordenado": las
+flechas saltaban a lugares inesperados y habia sistemas fuera de la pantalla). Es una grilla,
+como un menu: siempre se sabe a donde lleva cada boton.
+    IZQUIERDA / DERECHA     el bioma de al lado (tambien LB / RB, o Q / E), a la misma altura
+    ARRIBA / ABAJO          el sistema de arriba o de abajo en el mismo bioma
+La columna elegida se abre (con los nombres y lo que cuesta ir) y las otras quedan angostas,
+con los iconos; el ancho se desliza (interfaz.Cursor). Detras, el fondo pasa al paisaje del
+bioma que miras. Un test comprueba que desde cualquier sistema se llega a todos.
 ACEPTAR viaja; OPCIONES abre el Archivo; PAUSA, el Hangar; VOLVER, el inicio; F1, el panel del
 desarrollador (escenas/historia/desarrollador.py). Lo que pasa al terminar: pasajes.py.
 """
@@ -33,9 +36,9 @@ import pygame
 from juego import dibujo, interfaz, nave, accesibilidad, recursos
 from juego.fondo import ETAPA_MENU
 from juego.dibujo import texto, CHICA, MEDIA, MINI
-from juego.config import (ANCHO, FONDO, SECTORES, ROJO, TEXTO, TEXTO_SUAVE, TEXTO_APAGADO, LINEA_APAGADA, VERDE,
-                          CIAN, AMARILLO, VIOLETA, COMPAS_UNIDAD, MAREA_ANIOS, BLANCO, CONTORNO, VIAJE_LARGO_ANIOS,
-                          CENTRO_X, MODO_DESARROLLADOR)
+from juego.config import (ANCHO, FONDO, SECTORES, CIAN, ROJO, TEXTO, TEXTO_SUAVE, TEXTO_APAGADO, LINEA_APAGADA, VERDE, AMARILLO,
+                          VIOLETA, COMPAS_UNIDAD, MAREA_ANIOS, BLANCO, CONTORNO, VIAJE_LARGO_ANIOS, CENTRO_X,
+                          MODO_DESARROLLADOR, FILA_ELEGIDA, PANEL_FONDO)
 from juego.entrada import (ACEPTAR, VOLVER, IZQUIERDA, DERECHA, ARRIBA, ABAJO, OPCIONES, PAUSA, PESTANA_ANTERIOR,
                            PESTANA_SIGUIENTE, DESARROLLADOR)
 from juego.escenas.base import Escena
@@ -50,7 +53,18 @@ from juego.historia import galaxia, tiempo, modulos
 from juego.historia.glifos import sonando, escribir
 from juego.sonido import SILENCIO
 
-VISTA = pygame.Rect(0, 72, ANCHO, 316)      # la ventana al mapa (lo de afuera no se dibuja)
+# La carta: cinco columnas que llenan el ancho. La elegida, abierta; las otras, cerradas
+VISTA = pygame.Rect(20, 72, ANCHO - 40, 316)
+COLUMNAS = len(SECTORES)
+SEPARACION = 6              # entre columna y columna
+ANCHO_CERRADA = 116         # una columna cerrada: solo los iconos
+ANCHO_ABIERTA = VISTA.width - (COLUMNAS - 1) * (ANCHO_CERRADA + SEPARACION)
+CABECERA = 48               # el nombre del bioma, arriba de cada columna
+FILAS = 5                   # lugares por columna (un test comprueba que ningun bioma tenga mas)
+ALTO_FILA = 52
+NAVE_X, ICONO_X, NOMBRE_X = 18, 50, 76      # dentro de cada columna, desde su borde izquierdo
+RAYAS_MAREA = (40, 6, 22)   # el agua de la Marea: una raya si y una no (se ve lo que tapo)
+
 INFORME = pygame.Rect(48, 400, ANCHO - 96, 144)
 AVISO = pygame.Rect(0, 0, 680, 268)          # la pregunta antes de un viaje largo (el alto, segun el texto)
 VIAJE_PASOS = 75            # lo que dura el vuelo en la pantalla (pasos)
@@ -61,11 +75,6 @@ TILDE = [".......", "......X", ".....XX", "X...XX.", "XX.XX..", ".XXX...", "..X.
 ESTRELLA = ["..X..", ".XXX.", "XXXXX", ".XXX.", "..X.."]
 ESTACION = ["...X...", "..XXX..", "X.XXX.X", "XXXXXXX", "X.XXX.X", "..XXX..", "...X..."]
 CANDADO = [".XXX.", "X...X", "XXXXX", "XX.XX", "XXXXX"]     # no se puede ir (una forma, no solo un color)
-DESVIO = 2                  # al elegir hacia un lado, lo que se corre de costado pesa esto
-FLECHAS = {(1, 0): ["X...", "XX..", "XXX.", "XXXX", "XXX.", "XX..", "X..."],
-           (-1, 0): ["...X", "..XX", ".XXX", "XXXX", ".XXX", "..XX", "...X"],
-           (0, -1): ["...X...", "..XXX..", ".XXXXX.", "XXXXXXX"],
-           (0, 1): ["XXXXXXX", ".XXXXX.", "..XXX..", "...X..."]}
 
 
 class Galaxia(Escena):
@@ -77,13 +86,18 @@ class Galaxia(Escena):
         super().__init__(app)
         self.progreso = app.progreso
         visibles = [uno.id for uno in self.sistemas()]
-        self.elegida = elegida if elegida in visibles else self.progreso.ubicacion
-        if self.elegida not in visibles:
-            self.elegida = galaxia.UMBRAL
-        self.camara = list(self._camara_para(self.sistema(self.elegida).lugar))
+        self.elegida = elegida if elegida in visibles else self.ubicacion().id
+        if self.elegida == galaxia.UMBRAL:
+            self.elegida = self.mision_que_sigue().id      # (en casa no hay nada que hacer: lo que sigue)
         self.viaje = None           # el vuelo en curso: {"desde", "hasta", "paso", "costo", "anios"}
         self.aviso = None           # la pregunta de un viaje largo: {"hasta", "lineas", "viajar"}
+        columna, fila = self.lugar_en_la_carta(self.sistema(self.elegida))
+        self.anchos = [interfaz.Cursor(ANCHO_ABIERTA if i == columna else ANCHO_CERRADA, 0.25)
+                       for i in range(COLUMNAS)]
+        self.fila = interfaz.Cursor(fila)                  # la franja de lo elegido se desliza
+        self._rayas = _rayas_de_la_marea()
         nave.cambiar_equipo(modulos.equipo(self.progreso))     # la Alondra con lo que se le compro
+        app.fondo.ir_a_sector(self.sistema(self.elegida).bioma)
 
     def refrescar(self):
         # Despues del panel del desarrollador: la nave con sus modulos y, si el elegido ya no se
@@ -105,6 +119,15 @@ class Galaxia(Escena):
     def ubicacion(self):
         ids = [uno.id for uno in self.sistemas()]
         return self.sistema(self.progreso.ubicacion if self.progreso.ubicacion in ids else galaxia.UMBRAL)
+
+    def mision_que_sigue(self):
+        # La primera mision de la historia que esta abierta y sin cumplir (si no hay, la Umbral).
+        # Aunque le falte un modulo: asi el panel ya dice que hay que fabricar para ir
+        for uno in self.sistemas():
+            if uno.mision is not None and not uno.mision.oculta and uno.mision.numero not in self.progreso.misiones \
+                    and uno.mision.disponible(self.progreso) and not tiempo.tragado(uno, self.progreso.anios):
+                return uno
+        return self.sistema(galaxia.UMBRAL)
 
     def por_que_no(self, uno):
         # Si no se puede ir: por que (None = se puede)
@@ -142,64 +165,75 @@ class Galaxia(Escena):
         return (["VAN A PASAR %.1f AÑOS EN LA UMBRAL." % costo,
                  "LLEGAS EN EL AÑO %.1f. LA MAREA, EN EL %d." % (llegada, MAREA_ANIOS)] + hitos)
 
-    # ---------- La navegacion ----------
+    # ---------- La carta: columnas y filas ----------
 
-    def columna(self, uno):
-        # En que bioma (columna del mapa) esta: el ultimo cuyo borde izquierdo ya paso
-        return max(i for i, desde in enumerate(galaxia.ZONAS) if uno.lugar[0] >= desde)
+    def filas(self, columna):
+        # Los sistemas de un bioma, de arriba a abajo: arriba lo mas lejos de la Umbral, abajo
+        # lo mas cerca (lo primero que se traga la Marea, que sube desde abajo)
+        return sorted((uno for uno in self.sistemas() if uno.sector - 1 == columna),
+                      key=lambda uno: (-uno.lugar[0], uno.lugar[1]))
 
-    def de_izquierda_a_derecha(self):
-        return sorted(self.sistemas(), key=lambda uno: (uno.lugar[0], uno.lugar[1]))
+    def lugar_en_la_carta(self, uno):
+        # (columna, fila): las filas se llenan desde abajo, asi una columna con menos sistemas
+        # deja libre el lugar de arriba y las filas de todas las columnas quedan a la par
+        columna = uno.sector - 1
+        filas = self.filas(columna)
+        return columna, FILAS - len(filas) + filas.index(uno)
 
     def vecino(self, dx, dy, desde=None):
-        # El sistema hacia ese lado (None = no hay): entre los que estan de ese lado, el mas
-        # cercano contando lo que se corre de costado DESVIO veces (asi gana el mas derecho)
+        # El sistema hacia ese lado (None = no hay). Arriba y abajo: en la misma columna. A los
+        # costados: en el bioma de al lado, a la misma altura (o la mas cercana que haya)
         actual = desde or self.sistema(self.elegida)
-        mejor, puntaje_mejor = None, math.inf
-        for otro in self.sistemas():
-            adelante = (otro.lugar[0] - actual.lugar[0]) * dx + (otro.lugar[1] - actual.lugar[1]) * dy
-            costado = abs((otro.lugar[0] - actual.lugar[0]) * dy) + abs((otro.lugar[1] - actual.lugar[1]) * dx)
-            if adelante <= 0:
-                continue
-            puntaje = adelante + DESVIO * costado
-            if puntaje < puntaje_mejor:
-                mejor, puntaje_mejor = otro, puntaje
-        return mejor
+        columna, fila = self.lugar_en_la_carta(actual)
+        if dy:
+            filas = self.filas(columna)
+            lugar = filas.index(actual) + dy
+            return filas[lugar] if 0 <= lugar < len(filas) else None
+        columna += dx
+        while 0 <= columna < COLUMNAS:
+            filas = self.filas(columna)
+            if filas:
+                lugar = min(max(fila - (FILAS - len(filas)), 0), len(filas) - 1)
+                return filas[lugar]
+            columna += dx           # (un bioma sin sistemas se saltea)
+        return None
 
-    def disponible_siguiente(self, paso):
-        # El anterior o siguiente (de izquierda a derecha) al que se puede viajar
-        actual = self.sistema(self.elegida)
-        orden = self.de_izquierda_a_derecha()
-        se_puede = [uno for uno in orden if self.por_que_no(uno) is None and uno is not actual]
-        if not se_puede:
-            return None
-        lugar = orden.index(actual)
-        siguientes = [uno for uno in se_puede if (orden.index(uno) - lugar) * paso > 0]
-        if not siguientes:
-            return se_puede[0] if paso > 0 else se_puede[-1]       # (da la vuelta)
-        return siguientes[0] if paso > 0 else siguientes[-1]
+    def rect_columna(self, columna):
+        # Donde esta la columna en la pantalla, con los anchos de ahora (se deslizan)
+        izquierda = VISTA.left + sum(self.anchos[i].valor + SEPARACION for i in range(columna))
+        derecha = izquierda + self.anchos[columna].valor
+        izquierda, derecha = dibujo.en_grilla(izquierda), dibujo.en_grilla(derecha)
+        return pygame.Rect(izquierda, VISTA.top, derecha - izquierda, VISTA.height)
+
+    def centro_fila(self, fila):
+        return dibujo.en_grilla(VISTA.top + CABECERA + fila * ALTO_FILA + ALTO_FILA // 2)
+
+    def en_pantalla(self, uno, x_en_la_columna=ICONO_X):
+        # Donde se dibuja un sistema (su icono, o la nave si se pide NAVE_X)
+        columna, fila = self.lugar_en_la_carta(uno)
+        return self.rect_columna(columna).left + x_en_la_columna, self.centro_fila(fila)
 
     # ---------- Cada paso ----------
 
     def actualizar(self, entrada):
         self.mover_fondo()
         nave.preparar_giros(2)          # (los giros de la nave equipada, para el despegue: ver nave.girada)
+        self._acomodar_carta()
         if self.viaje is not None:
             self._volar()
             return
         if self.aviso is not None:
             self._actualizar_aviso(entrada)
             return
-        movidas = {IZQUIERDA: lambda: self.vecino(-1, 0), DERECHA: lambda: self.vecino(1, 0),
-                   ARRIBA: lambda: self.vecino(0, -1), ABAJO: lambda: self.vecino(0, 1),
-                   PESTANA_ANTERIOR: lambda: self.disponible_siguiente(-1),
-                   PESTANA_SIGUIENTE: lambda: self.disponible_siguiente(1)}
+        movidas = {IZQUIERDA: (-1, 0), DERECHA: (1, 0), ARRIBA: (0, -1), ABAJO: (0, 1),
+                   PESTANA_ANTERIOR: (-1, 0), PESTANA_SIGUIENTE: (1, 0)}
         accion = next((accion for accion in movidas if entrada.pulso(accion)), None)
         if accion is not None:
-            otro = movidas[accion]()
+            otro = self.vecino(*movidas[accion])
             if otro is not None:
                 self.elegida = otro.id
                 self.app.sonidos.reproducir("ui_mover")
+                self.app.fondo.ir_a_sector(otro.bioma)          # detras, el paisaje de ese bioma
         elif entrada.pulso(ACEPTAR):
             self._viajar(self.sistema(self.elegida))
         elif entrada.pulso(OPCIONES):
@@ -214,7 +248,15 @@ class Galaxia(Escena):
             from juego.escenas.inicio import Inicio        # (Inicio abre la Galaxia: se importa aqui)
             self.app.sonidos.reproducir("ui_volver")
             self.app.cambiar_escena(Inicio(self.app))
-        self._mover_camara(self.sistema(self.elegida).lugar)
+
+    def _acomodar_carta(self):
+        # La columna del elegido se abre, las otras se cierran, y la franja va a su fila
+        columna, fila = self.lugar_en_la_carta(self.sistema(self.elegida))
+        for i, ancho in enumerate(self.anchos):
+            ancho.ir_a(ANCHO_ABIERTA if i == columna else ANCHO_CERRADA)
+            ancho.avanzar()
+        self.fila.ir_a(fila)
+        self.fila.avanzar()
 
     def _actualizar_aviso(self, entrada):
         # La pregunta del viaje largo: dos botones (por defecto QUEDARME), como la de la Pausa
@@ -230,16 +272,6 @@ class Galaxia(Escena):
         elif entrada.pulso(ACEPTAR) or entrada.pulso(VOLVER):
             self.aviso = None
             self.app.sonidos.reproducir("ui_volver")
-
-    def _camara_para(self, lugar):
-        x = min(max(lugar[0] - ANCHO / 2, 0), galaxia.ANCHO_GALAXIA - ANCHO)
-        y = min(max(lugar[1] - VISTA.height / 2, 0), galaxia.ALTO_GALAXIA - VISTA.height)
-        return x, y
-
-    def _mover_camara(self, lugar):
-        destino = self._camara_para(lugar)
-        for i in (0, 1):
-            self.camara[i] += (destino[i] - self.camara[i]) * 0.15
 
     # ---------- El viaje ----------
 
@@ -265,7 +297,6 @@ class Galaxia(Escena):
     def _volar(self):
         viaje = self.viaje
         viaje["paso"] += 1
-        self._mover_camara(self._lugar_de_la_nave())
         if viaje["paso"] < VIAJE_PASOS:
             return
         # Llego: el reloj de la Umbral avanza y la Alondra queda ahi
@@ -303,37 +334,26 @@ class Galaxia(Escena):
                                    "MISION %d" % clase.numero, clase.titulo, hasta.bioma["color"]))
 
     def _lugar_de_la_nave(self):
+        # En la pantalla: al lado del sistema donde esta (o volando, durante el viaje)
         if self.viaje is None:
-            return self.ubicacion().lugar
-        (x1, y1), (x2, y2) = self.viaje["desde"].lugar, self.viaje["hasta"].lugar
+            return self.en_pantalla(self.ubicacion(), NAVE_X)
         avance = min(1, self.viaje["paso"] / VIAJE_PASOS)
         avance = avance * avance * (3 - 2 * avance)        # arranca y frena suave
-        return x1 + (x2 - x1) * avance, y1 + (y2 - y1) * avance
+        return _arco(self.en_pantalla(self.viaje["desde"], NAVE_X), self.en_pantalla(self.viaje["hasta"], NAVE_X), avance)
 
     # ---------- Dibujo ----------
 
-    def en_pantalla(self, lugar):
-        return (dibujo.en_grilla(lugar[0] - self.camara[0]), dibujo.en_grilla(lugar[1] - self.camara[1] + VISTA.top))
-
     def dibujar(self, pantalla):
         self.dibujar_fondo(pantalla)
-        pantalla.set_clip(VISTA)
-        self._dibujar_cuadricula(pantalla)
-        self._dibujar_zonas(pantalla)
-        self._dibujar_caminos(pantalla)
-        for uno in self.sistemas():
-            self._dibujar_sistema(pantalla, uno)
+        elegido = self.sistema(self.elegida)
+        abierta = self.lugar_en_la_carta(elegido)[0]
+        for columna in range(COLUMNAS):
+            self._dibujar_columna(pantalla, columna, columna == abierta)
         self._dibujar_ruta_del_viaje(pantalla)
-        self._dibujar_marea(pantalla)
         self._dibujar_nave(pantalla)
-        if self.viaje is None and self.aviso is None:
-            self._dibujar_vecinos(pantalla)
-            self._dibujar_cursor(pantalla)
-        pantalla.set_clip(None)
-        pygame.draw.rect(pantalla, LINEA_APAGADA, VISTA.inflate(0, 4), 2)
         self._dibujar_cabecera(pantalla)
         self._dibujar_informe(pantalla)
-        interfaz.ayudas(pantalla, self.app.entrada, [("mover", "ELEGIR"), ("pestanas", "DISPONIBLES"),
+        interfaz.ayudas(pantalla, self.app.entrada, [("cambiar", "BIOMA"), ("elegir", "SISTEMA"),
                                                      ("volver", "VOLVER"), ("aceptar", "VIAJAR")])
         if self.aviso is not None:
             self._dibujar_aviso(pantalla)
@@ -360,107 +380,113 @@ class Galaxia(Escena):
         texto(pantalla, "AÑO %.1f   PIEZAS %d" % (anios, progreso.piezas), CHICA, TEXTO_SUAVE,
               ANCHO - 48, 54, alinear="derecha")
 
-    def _rango_de_columna(self, numero):
-        # De donde a donde va la columna en la pantalla (x)
-        desde = galaxia.ZONAS[numero]
-        hasta = galaxia.ZONAS[numero + 1] if numero + 1 < len(galaxia.ZONAS) else galaxia.ANCHO_GALAXIA
-        return self.en_pantalla((desde, 0))[0], self.en_pantalla((hasta, 0))[0]
+    def _dibujar_columna(self, pantalla, columna, abierta):
+        # Un bioma: su fondo, su nombre, sus sistemas y, si llego, la Marea
+        rect = self.rect_columna(columna)
+        sector = SECTORES[columna]
+        color = sector["color"]
+        capa = pygame.Surface(rect.size)
+        capa.fill(interfaz.mezclar(PANEL_FONDO, color, 0.06) if abierta else PANEL_FONDO)
+        capa.set_alpha(215 if abierta else 175)        # (detras se ve el paisaje, apagado)
+        pantalla.blit(capa, rect.topleft)
+        pygame.draw.rect(pantalla, interfaz.mezclar(color, FONDO, 0.55 if abierta else 0.75), rect, 2)
+        if abierta:
+            interfaz.esquinas(pantalla, rect, color)
+        pantalla.set_clip(rect.inflate(-4, -4))         # (lo que no entra mientras se abre, no se ve)
+        if abierta:
+            texto(pantalla, sector["nombre"], CHICA, color, rect.left + 16, rect.top + 18, alinear="izquierda")
+            texto(pantalla, sector["lema"], MINI, TEXTO_SUAVE, rect.left + 16, rect.top + 36, alinear="izquierda")
+            self._dibujar_franja(pantalla, rect, color)
+        else:
+            texto(pantalla, sector["corto"], MINI, interfaz.mezclar(color, FONDO, 0.2), rect.centerx, rect.top + 24)
+        pantalla.fill(interfaz.mezclar(color, FONDO, 0.75), (rect.left + 8, rect.top + CABECERA - 4, rect.width - 16, 2))
+        for uno in self.filas(columna):
+            self._dibujar_fila(pantalla, uno, rect, abierta)
+        self._dibujar_marea(pantalla, columna, rect)
+        pantalla.set_clip(None)
 
-    def _dibujar_cuadricula(self, pantalla):
-        # Una grilla tenue cada 200 px del mapa (da escala, como una carta de navegacion)
-        for x in range(0, galaxia.ANCHO_GALAXIA + 1, 200):
-            pantalla_x, _ = self.en_pantalla((x, 0))
-            for y in range(VISTA.top, VISTA.bottom, 8):
-                pantalla.fill(LINEA_APAGADA, (pantalla_x, y, 2, 2))
-        for y in range(0, galaxia.ALTO_GALAXIA + 1, 200):
-            _, pantalla_y = self.en_pantalla((0, y))
-            for x in range(0, ANCHO, 8):
-                pantalla.fill(LINEA_APAGADA, (x, pantalla_y, 2, 2))
-
-    def _dibujar_zonas(self, pantalla):
-        # El nombre de cada bioma, abajo de su columna (el de la elegida, grande y en su color)
-        elegida = self.columna(self.sistema(self.elegida))
-        for numero in range(len(galaxia.ZONAS)):
-            sector = SECTORES[numero]
-            izquierda, _ = self._rango_de_columna(numero)
-            if numero == elegida:
-                texto(pantalla, sector["nombre"], CHICA, sector["color"], izquierda + 16, VISTA.bottom - 16,
-                      alinear="izquierda", contorno=CONTORNO)
-            else:
-                texto(pantalla, sector["nombre"], MINI, interfaz.mezclar(sector["color"], FONDO, 0.45), izquierda + 16,
-                      VISTA.bottom - 14, alinear="izquierda")
-
-    def _linea_punteada(self, pantalla, desde, hasta, color, separacion=14, margen=20):
-        (x1, y1), (x2, y2) = self.en_pantalla(desde), self.en_pantalla(hasta)
-        largo = math.hypot(x2 - x1, y2 - y1)
-        if largo <= 2 * margen:
+    def _dibujar_franja(self, pantalla, rect, color):
+        # Detras del elegido: la franja de los menus, con su raya de color (se desliza de fila en fila)
+        if self.viaje is not None or self.aviso is not None:
             return
-        for paso in range(int((largo - 2 * margen) // separacion) + 1):
-            avance = (margen + paso * separacion) / largo
-            x = dibujo.en_grilla(x1 + (x2 - x1) * avance)
-            y = dibujo.en_grilla(y1 + (y2 - y1) * avance)
-            pantalla.fill(color, (x - 2, y - 2, 4, 4))
+        y = self.centro_fila(0) + self.fila.valor * ALTO_FILA
+        franja = pygame.Rect(rect.left + 6, dibujo.en_grilla(y) - 22, rect.width - 12, 44)
+        pantalla.fill(FILA_ELEGIDA, franja)
+        pantalla.fill(color if self.por_que_no(self.sistema(self.elegida)) is None else TEXTO_SUAVE,
+                      (franja.left, franja.top, 4, franja.height))
 
-    def _dibujar_caminos(self, pantalla):
-        # El camino de la historia (de mision en mision) y las puertas menores conocidas
+    def _dibujar_fila(self, pantalla, uno, rect, abierta):
+        # Un sistema: la nave si estas ahi, su icono, y en la columna abierta su nombre, lo que
+        # cuesta ir (o por que no) y el modulo que pide; a la derecha, candado o tilde
+        x, y = rect.left + ICONO_X, self.en_pantalla(uno)[1]
         progreso = self.progreso
-        misiones = [uno for uno in self.sistemas() if uno.mision is not None and not uno.mision.oculta]
-        for desde, hasta in zip(misiones, misiones[1:]):
-            color = hasta.bioma["color"] if hasta.mision.disponible(progreso) else LINEA_APAGADA
-            self._linea_punteada(pantalla, desde.lugar, hasta.lugar, interfaz.mezclar(color, FONDO, 0.3))
-        for uno in self.sistemas():
-            if uno.mision is not None and uno.mision.oculta and uno.mision.rama_de is not None:
-                self._linea_punteada(pantalla, self.sistema("M%d" % uno.mision.rama_de).lugar, uno.lugar, VIOLETA)
-            if uno.puerta and galaxia.unidos_por_puerta(uno, galaxia.sistema(uno.puerta), progreso) \
-                    and uno.id < uno.puerta:
-                self._linea_punteada(pantalla, uno.lugar, galaxia.sistema(uno.puerta).lugar,
-                                     interfaz.mezclar(VIOLETA, FONDO, 0.4), separacion=24)
-
-    def _radio(self, uno):
-        if uno.tipo == "umbral":
-            return 16
-        if uno.mision is not None:
-            return 10 if uno.mision.oculta else RADIO_MISION
-        return 8
-
-    def _dibujar_sistema(self, pantalla, uno):
-        x, y = self.en_pantalla(uno.lugar)
-        progreso = self.progreso
+        motivo = self.por_que_no(uno)
         tragado = tiempo.tragado(uno, progreso.anios)
-        bloqueado = uno.tipo != "umbral" and self.por_que_no(uno) is not None
+        self._dibujar_icono(pantalla, uno, x, y, motivo is not None and uno.tipo != "umbral", tragado)
+        cumplido = (uno.mision is not None and uno.mision.numero in progreso.misiones) or uno.id in progreso.sistemas
+        if tragado:
+            pass
+        elif cumplido:
+            _pixel(pantalla, TILDE, rect.right - 28, y - 8, VERDE, 2)
+        elif motivo is not None and uno.tipo != "umbral":
+            _pixel(pantalla, CANDADO, rect.right - 26, y - 6, TEXTO_SUAVE, 2)
+        if not abierta:
+            return
+        elegido = uno.id == self.elegida
+        if uno.mision is not None and not uno.mision.disponible(progreso):
+            nombre = "? ? ?"
+        else:
+            nombre = uno.nombre
+        if tragado:
+            color = TEXTO_APAGADO
+        elif elegido:
+            color = uno.bioma["color"] if motivo is None else TEXTO
+        else:
+            color = TEXTO if motivo is None else TEXTO_SUAVE
+        texto(pantalla, nombre, CHICA, color, rect.left + NOMBRE_X, y - 8, alinear="izquierda")
+        texto(pantalla, self._nota_de_la_fila(uno, motivo), MINI, TEXTO_APAGADO if tragado else TEXTO_SUAVE,
+              rect.left + NOMBRE_X, y + 12, alinear="izquierda")
+        if not tragado:
+            self._dibujar_ambiente(pantalla, uno, rect.right - 62, y - 8)
+
+    def _nota_de_la_fila(self, uno, motivo):
+        # El renglon chico abajo del nombre (el panel de abajo lo dice entero)
+        if uno is self.ubicacion():
+            return "ESTAS AQUI"
+        if motivo is not None:
+            return "LA CASA" if uno.tipo == "umbral" else motivo
+        costo = self.costo(uno)
+        largo = costo >= VIAJE_LARGO_ANIOS and not tiempo.historia_terminada(self.progreso)
+        return "VIAJE +%.1f AÑOS%s" % (costo, " (LARGO)" if largo else "")
+
+    def _dibujar_icono(self, pantalla, uno, x, y, bloqueado, tragado):
+        progreso = self.progreso
         color = TEXTO_APAGADO if tragado else uno.bioma["color"]
-        radio = self._radio(uno)
         # El Abismo late con el compas (sin destellos reducidos)
         if uno.id == LATE and not accesibilidad.destellos_reducidos():
             if sonando(escribir("ALBA"), COMPAS_UNIDAD * 2, pygame.time.get_ticks()):
-                _anillo(pantalla, x, y, radio + 6, interfaz.mezclar(VIOLETA, FONDO, 0.3))
+                _anillo(pantalla, x, y, RADIO_MISION + 6, interfaz.mezclar(VIOLETA, FONDO, 0.3))
         if uno.tipo == "umbral":
             dibujo.pixel_art(pantalla, ESTACION, x, y, TEXTO_APAGADO if tragado else AMARILLO, 4)
         elif uno.mision is not None:
             clase = uno.mision
-            if clase.oculta:
-                color = VIOLETA
-            elif not clase.disponible(progreso):
+            if tragado or not clase.disponible(progreso):
                 color = TEXTO_APAGADO
+            elif clase.oculta:
+                color = VIOLETA
+            radio = 10 if clase.oculta else RADIO_MISION
             _circulo(pantalla, x, y, radio, interfaz.mezclar(color, FONDO, 0.55))
             _circulo(pantalla, x - 2, y - 2, radio - 6, color)
             texto(pantalla, "?" if clase.oculta else str(clase.numero), CHICA, TEXTO if not tragado else TEXTO_APAGADO,
-                  x, y + radio + 14, contorno=CONTORNO)
-            if clase.numero in progreso.misiones:
-                dibujo.pixel_art(pantalla, TILDE, x + radio + 1, y - radio + 1, VERDE, 2)
+                  x, y, contorno=CONTORNO)
         else:
             if uno.id in progreso.sistemas:
                 brillo = color
             else:
-                brillo = interfaz.mezclar(color, FONDO, 0.45 if bloqueado else 0.25)
+                brillo = interfaz.mezclar(color, FONDO, 0.45 if bloqueado else 0.15)
             dibujo.pixel_art(pantalla, ESTRELLA, x, y, brillo, 4)
-            if uno.id in progreso.sistemas:
-                dibujo.pixel_art(pantalla, TILDE, x + 13, y - 11, VERDE, 2)
-        self._dibujar_ambiente(pantalla, uno, x - radio - 14, y)
-        if bloqueado and not tragado:
-            dibujo.pixel_art(pantalla, CANDADO, x + radio + 7, y - radio + 1, TEXTO_SUAVE, 2)
 
-    def _dibujar_ambiente(self, pantalla, uno, x, y):
+    def _dibujar_ambiente(self, pantalla, uno, izquierda, arriba):
         # El icono del modulo que pide (brillante: falta; apagado: ya lo tienes) y un puntito por nivel
         if uno.ambiente is None:
             return
@@ -468,66 +494,65 @@ class Galaxia(Escena):
         modulo = modulos.POR_PELIGRO[tipo]
         falta = modulos.falta(self.progreso, uno.ambiente) is not None
         color = modulo.color if falta else interfaz.mezclar(modulo.color, FONDO, 0.55)
-        dibujo.pixel_art(pantalla, modulo.icono, x + 1, y + 1, color, 2)     # (+1: 7 columnas calzan en la grilla)
+        _pixel(pantalla, modulo.icono, izquierda, arriba, color, 2)
+        ancho = len(modulo.icono[0]) * 2
+        puntos = 4 * intensidad + 4 * (intensidad - 1)
+        x = izquierda + (ancho - puntos) // 4 * 2
         for i in range(intensidad):
-            pantalla.fill(color, (x - 4 * intensidad + 2 + i * 8, y + 10, 4, 4))
+            pantalla.fill(color, (x + i * 8, arriba + ancho + 4, 4, 4))
 
-    def _dibujar_vecinos(self, pantalla):
-        # Una flechita arriba de cada vecino: a donde lleva cada direccion (no hay que adivinar)
-        for (dx, dy), dibujo_flecha in FLECHAS.items():
-            otro = self.vecino(dx, dy)
-            if otro is None:
-                continue
-            x, y = self.en_pantalla(otro.lugar)
-            ancho, alto = len(dibujo_flecha[0]) * 2, len(dibujo_flecha) * 2
-            izquierda, arriba = x - ancho // 2 // 2 * 2, y - self._radio(otro) - 10 - alto
-            for fila, linea in enumerate(dibujo_flecha):        # (con su sombra: se lee sobre cualquier fondo)
-                for columna, celda in enumerate(linea):
-                    if celda == "X":
-                        pantalla.fill(CONTORNO, (izquierda + columna * 2 + 2, arriba + fila * 2 + 2, 2, 2))
-            dibujo.pixel_art(pantalla, dibujo_flecha, izquierda + ancho // 2, arriba + alto // 2, AMARILLO, 2)
-
-    def _dibujar_cursor(self, pantalla):
-        # El elegido: cuatro escuadras quietas (no titilan) y su nombre arriba, con contorno
-        uno = self.sistema(self.elegida)
-        x, y = self.en_pantalla(uno.lugar)
-        radio = self._radio(uno) + 12
-        color = BLANCO if self.por_que_no(uno) is None else TEXTO_SUAVE
-        caja = pygame.Rect(x - radio, y - radio, 2 * radio, 2 * radio)
-        interfaz.esquinas(pantalla, caja, color, largo=8, grueso=2)
-        nombre = uno.nombre if uno.mision is None or uno.mision.disponible(self.progreso) else "? ? ?"
-        ancho = recursos.fuente(CHICA).size(nombre)[0]
-        centro = min(max(x, VISTA.left + 8 + ancho // 2), VISTA.right - 8 - ancho // 2)
-        arriba = y - radio - 14 if y - radio - 14 > VISTA.top + 12 else y + radio + 30
-        texto(pantalla, nombre, CHICA, color, dibujo.en_grilla(centro), arriba, contorno=CONTORNO)
-
-    def _dibujar_ruta_del_viaje(self, pantalla):
-        # Del lugar de la Alondra al elegido: el camino que haria
-        elegido = self.sistema(self.elegida)
-        desde = self.ubicacion()
-        if self.viaje is None and elegido is not desde and self.por_que_no(elegido) is None:
-            self._linea_punteada(pantalla, desde.lugar, elegido.lugar, interfaz.mezclar(BLANCO, FONDO, 0.5),
-                                 separacion=10, margen=24)
-
-    def _dibujar_marea(self, pantalla):
-        # El frente de la Marea: un muro rojo que avanza desde la izquierda, con su borde que ondula
-        frente = tiempo.frente_de_la_marea(self.anios_que_se_ven())
-        borde_x, _ = self.en_pantalla((frente, 0))
-        if borde_x <= 0:
+    def _dibujar_marea(self, pantalla, columna, rect):
+        # El agua roja que sube desde abajo hasta el frente de la Marea (con su borde que ondula)
+        borde = self._borde_de_la_marea(columna, rect, tiempo.frente_de_la_marea(self.anios_que_se_ven()))
+        if borde is None:
+            return
+        adentro = rect.inflate(-4, -4)
+        if borde < adentro.top - 12:            # toda la columna bajo el agua
+            pantalla.blit(self._rayas, adentro.topleft, area=adentro.move(-VISTA.left, -VISTA.top))
             return
         ahora = pygame.time.get_ticks()
-        for y in range(VISTA.top, VISTA.bottom, 2):
-            onda = dibujo.en_grilla(math.sin(y / 23 + ahora / 600) * 8)
-            ancho = max(0, borde_x + onda)
-            if (y // 2) % 2 == 0:
-                pantalla.fill((40, 6, 22), (0, y, ancho, 2))
-            pantalla.fill(ROJO, (ancho - 4, y, 4, 2))
+        for x in range(adentro.left, adentro.right, 2):
+            y = max(adentro.top, dibujo.en_grilla(borde + math.sin(x / 23 + ahora / 600) * 6))
+            pantalla.blit(self._rayas, (x, y + 4), area=pygame.Rect(x - VISTA.left, y + 4 - VISTA.top, 2,
+                                                                     max(0, adentro.bottom - y - 4)))
+            pantalla.fill(ROJO, (x, y, 2, 4))
+
+    def _borde_de_la_marea(self, columna, rect, frente):
+        # Hasta donde sube el agua en esta columna (y en la pantalla; None = no llego). El frente
+        # avanza por el mapa (x); en la columna se reparte entre las filas, de abajo a arriba:
+        # justo al pasar el x de un sistema, el agua pasa su fila (y ese sistema queda tragado)
+        desde = galaxia.ZONAS[columna]
+        hasta = galaxia.ZONAS[columna + 1] if columna + 1 < len(galaxia.ZONAS) else galaxia.ANCHO_GALAXIA
+        if frente <= desde:
+            return None
+        puntos = [(desde, rect.bottom)]
+        puntos += [(uno.lugar[0], self.en_pantalla(uno)[1]) for uno in reversed(self.filas(columna))]
+        puntos.append((hasta, rect.top + CABECERA - 6))
+        for (x1, y1), (x2, y2) in zip(puntos, puntos[1:]):
+            if frente <= x2:
+                return y1 + (y2 - y1) * (frente - x1) / max(1, x2 - x1)
+        return rect.top - 100
+
+    def _dibujar_ruta_del_viaje(self, pantalla):
+        # De la Alondra al elegido, si esta en otro bioma y se puede ir: el arco que haria (por
+        # arriba de las filas, asi no pisa los iconos; en la misma columna alcanza con la franja)
+        elegido = self.sistema(self.elegida)
+        ubicacion = self.ubicacion()
+        if self.viaje is not None or self.aviso is not None or self.por_que_no(elegido) is not None \
+                or elegido.sector == ubicacion.sector:
+            return
+        desde, hasta = self.en_pantalla(ubicacion, NAVE_X), self.en_pantalla(elegido, NAVE_X)
+        largo = math.hypot(hasta[0] - desde[0], hasta[1] - desde[1])
+        color = interfaz.mezclar(BLANCO, FONDO, 0.55)
+        for paso in range(2, int(largo // 12) - 1):
+            x, y = _arco(desde, hasta, paso * 12 / largo)
+            pantalla.fill(color, (dibujo.en_grilla(x) - 2, dibujo.en_grilla(y) - 2, 4, 4))
 
     def _dibujar_nave(self, pantalla):
-        # La Alondra flota arriba de donde esta (o vuela, durante el viaje)
-        x, y = self.en_pantalla(self._lugar_de_la_nave())
-        flota = round(math.sin(pygame.time.get_ticks() / 300) * 2) * 2
-        dibujo.pegar(pantalla, nave.imagen("icono"), x, y - 34 + flota, centrado=True)
+        # La Alondra flota al lado de donde esta (o vuela, durante el viaje)
+        x, y = self._lugar_de_la_nave()
+        flota = round(math.sin(pygame.time.get_ticks() / 300) * 2) * 2 if self.viaje is None else 0
+        dibujo.pegar(pantalla, nave.imagen("icono"), dibujo.en_grilla(x), dibujo.en_grilla(y) + flota, centrado=True)
 
     def _dibujar_informe(self, pantalla):
         uno = self.sistema(self.elegida)
@@ -545,8 +570,8 @@ class Galaxia(Escena):
         if uno.ambiente is not None:            # al lado del bioma: su peligro ambiental
             tipo, intensidad = uno.ambiente
             modulo = modulos.POR_PELIGRO[tipo]
-            x = adentro.left + recursos.fuente(CHICA).size(uno.bioma["nombre"])[0] + 32
-            dibujo.pixel_art(pantalla, modulo.icono, x + 7, adentro.top + 43, modulo.color, 2)
+            x = adentro.left + recursos.fuente(CHICA).size(uno.bioma["nombre"])[0] + 26
+            _pixel(pantalla, modulo.icono, x, adentro.top + 36, modulo.color, 2)
             texto(pantalla, "%s %d" % (tipo.upper(), intensidad), CHICA, modulo.color, x + 22, adentro.top + 42,
                   alinear="izquierda")
         # El peligro: cinco cuadraditos (y el numero, para no depender del color)
@@ -558,13 +583,16 @@ class Galaxia(Escena):
                 pantalla.fill(ROJO if i >= 3 else AMARILLO, caja)
             else:
                 pygame.draw.rect(pantalla, LINEA_APAGADA, caja, 2)
-        # A la derecha: el viaje (o por que no se puede) y lo que hay
+        # A la derecha (sin pisar el nombre): el viaje, o por que no se puede, y lo que hay
         derecha = adentro.right
+        ancho_derecha = adentro.width - 440
         if motivo is not None:
+            renglones = dibujo.partir_lineas(motivo, CHICA, ancho_derecha)
             if uno.tipo != "umbral":
-                dibujo.pixel_art(pantalla, CANDADO, derecha - recursos.fuente(CHICA).size(motivo)[0] - 17,
-                                 adentro.top + 9, TEXTO_SUAVE, 2)
-            texto(pantalla, motivo, CHICA, TEXTO_SUAVE, derecha, adentro.top + 8, alinear="derecha")
+                ancho = recursos.fuente(CHICA).size(renglones[0])[0]
+                _pixel(pantalla, CANDADO, dibujo.en_grilla(derecha - ancho - 22), adentro.top + 4, TEXTO_SUAVE, 2)
+            for i, renglon in enumerate(renglones):
+                texto(pantalla, renglon, CHICA, TEXTO_SUAVE, derecha, adentro.top + 8 + 24 * i, alinear="derecha")
         else:
             costo = self.costo(uno)
             aqui = uno is self.ubicacion()
@@ -617,6 +645,34 @@ class Galaxia(Escena):
             else:
                 pygame.draw.rect(pantalla, LINEA_APAGADA, boton, 2)
                 texto(pantalla, nombre, MEDIA, TEXTO_SUAVE, boton.centerx + 2, boton.centery + 1)
+
+
+def _arco(desde, hasta, avance):
+    # Un punto del camino entre dos lugares (avance de 0 a 1): entre dos columnas, una curva que
+    # sube una fila en el medio (asi pasa entre los iconos); en la misma columna, una recta
+    (x1, y1), (x2, y2) = desde, hasta
+    alto = ALTO_FILA if abs(x2 - x1) > ANCHO_CERRADA // 2 else 0
+    control_x, control_y = (x1 + x2) / 2, (y1 + y2) / 2 - alto
+    resto = 1 - avance
+    return (resto * resto * x1 + 2 * resto * avance * control_x + avance * avance * x2,
+            resto * resto * y1 + 2 * resto * avance * control_y + avance * avance * y2)
+
+
+def _rayas_de_la_marea():
+    # El agua de la Marea para toda la carta: una raya de 2 px si y una no (el negro es transparente)
+    rayas = pygame.Surface(VISTA.size)
+    rayas.fill((0, 0, 0))
+    rayas.set_colorkey((0, 0, 0))
+    for y in range(0, VISTA.height, 4):
+        rayas.fill(RAYAS_MAREA, (0, y, VISTA.width, 2))
+    return rayas
+
+
+def _pixel(pantalla, filas, izquierda, arriba, color, tamano):
+    # Un pixel art con su esquina de arriba a la izquierda ahi: calza en la grilla aunque tenga
+    # columnas impares (dibujo.pixel_art lo centra, y la mitad de 7 x 2 px cae en un impar)
+    dibujo.pixel_art(pantalla, filas, izquierda + len(filas[0]) * tamano // 2, arriba + len(filas) * tamano // 2,
+                     color, tamano)
 
 
 def _circulo(pantalla, centro_x, centro_y, radio, color):

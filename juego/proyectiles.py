@@ -20,15 +20,14 @@ choque con la nave se revisa igual para todos (Partida._tocar_balas). Es polimor
 cada clase resuelve "moverse" y "dibujarse" a su manera.
 
 Ademas cada clase dice:
-    brillo  -> el color de su resplandor de neon (None = no brilla, ej: el metal)
+    brillo  -> el color de su estela (None = blanca, ej: el metal)
     estela  -> si deja una estela corta detras (se ve hacia donde va)
-dibujar_balas() dibuja primero todos los resplandores, despues las estelas y encima
-los proyectiles.
+dibujar_balas() dibuja primero todas las estelas y encima los proyectiles.
 """
 import math
 import random
 
-from juego.dibujo import parpadeo, halo, en_grilla
+from juego.dibujo import parpadeo, en_grilla
 from juego.config import (ANCHO, ALTO, FONDO, MAGENTA, ROJO, BLANCO, AMARILLO, VERDE, NARANJA, EMBESTIDA, FUEGO,
                           RADIO_BALA, MS_POR_FRAME, ASTEROIDES_PUNTOS)
 
@@ -45,7 +44,7 @@ class Bala:
     radio = RADIO_BALA
     destruible = False
     puntos = 0
-    brillo = MAGENTA        # color del resplandor (None = no brilla)
+    brillo = MAGENTA        # color de la estela (None = blanca)
     estela = True           # deja una estela corta detras
 
     def __init__(self, x, y, vx, vy):
@@ -197,7 +196,7 @@ class Escombro(Bala):
     # Un trozo de metal que cae (las cortinas de la Fortaleza)
     __slots__ = ()
     radio = 9
-    brillo = None           # metal: no brilla
+    brillo = None           # metal: estela blanca
 
     def mover(self, partida):
         self.x += self.vx
@@ -300,12 +299,8 @@ def romper_balas(balas, efectos, paleta):
 
 
 def dibujar_balas(pantalla, balas):
-    # Por capas: los resplandores, las estelas y encima los proyectiles (asi el brillo de
-    # uno no tapa a otro)
+    # Por capas: las estelas y encima los proyectiles (asi la estela de una no tapa a otra)
     encendido = parpadeo(100)
-    for bala in balas:
-        if bala.brillo is not None:
-            halo(pantalla, bala.x, bala.y, bala.radio * 3 + 8, bala.brillo)
     for bala in balas:
         if bala.estela:
             _dibujar_estela(pantalla, bala)

@@ -13,9 +13,6 @@ Ondas de choque: anillos que crecen frenando y se apagan por etapas de color (lo
 impactos fuertes: romper enemigos, pegarle al jefe, la NOVA...). fogonazo(): el destello
 chico donde nace una bala de un jefe.
 
-Las chispas grandes y brillantes tienen un resplandor de neon (dibujo.halo, respeta
-la opcion NEON).
-
 Temblor y destello respetan las opciones de accesibilidad (accesibilidad.py). El
 temblor se sortea en cada paso de logica y no en cada cuadro: asi tiembla igual a
 30 o a 144 FPS.
@@ -38,7 +35,6 @@ ZONA_TEXTOS = pygame.Rect(8, 112, ANCHO - 16, 400)      # donde pueden estar (fu
 SEPARACION_TEXTOS = 2       # px entre dos textos apilados
 # Temblor: en los ultimos pasos se va calmando
 CALMA_TEMBLOR = 8
-MAXIMO_RESPLANDORES = 70    # chispas con resplandor por cuadro, como mucho (no gastar de mas)
 
 
 class Particula:
@@ -251,10 +247,7 @@ class Efectos:
             self.desplazamiento = (random.randint(-maximo, maximo) * 2, random.randint(-maximo, maximo) * 2)
 
     def dibujar(self, pantalla):
-        # Primero el resplandor de las chispas grandes (como mucho MAXIMO_RESPLANDORES),
-        # despues las chispas, las ondas y los textos
-        dibujadas = []
-        resplandores = 0
+        # Primero las chispas, despues las ondas y los textos
         for particula in self.particulas:
             # El color y el tamaño bajan por etapas segun la vida que le queda
             fraccion = particula.vida / particula.vida_inicial
@@ -262,12 +255,6 @@ class Efectos:
             color = paleta[min(int(fraccion * len(paleta)), len(paleta) - 1)]
             # (de a pixeles de arte: nunca mas fina que los sprites)
             tamano = max(PIXEL_ARTE, math.ceil(particula.tamano * fraccion / PIXEL_ARTE) * PIXEL_ARTE)
-            if tamano >= 4 and fraccion > 0.5 and resplandores < MAXIMO_RESPLANDORES:
-                dibujo.halo(pantalla, particula.x + tamano / 2 - 1, particula.y + tamano / 2 - 1, tamano * 2 + 8,
-                            color, 0.7)
-                resplandores += 1
-            dibujadas.append((color, tamano, particula))
-        for color, tamano, particula in dibujadas:
             # En la grilla de pixeles de arte, como los sprites
             pantalla.fill(color, (dibujo.en_grilla(particula.x), dibujo.en_grilla(particula.y), tamano, tamano))
         for onda in self.ondas:

@@ -29,7 +29,7 @@ ALTO = 600
 CENTRO_X = ANCHO // 2
 ANCHO_MENU = 800                # los menus se dibujan en una zona central de este ancho
 # Todos los sprites estan dibujados con "pixeles de arte" de 2x2 px del lienzo. Todo lo
-# demas (particulas, halos, balas, ondas, sprites al pegarlos) se alinea a esta misma
+# demas (particulas, balas, ondas, sprites al pegarlos) se alinea a esta misma
 # grilla, y el CRT pone una linea oscura por cada fila de pixeles de arte: asi nada se
 # ve "mas fino" que el resto y las lineas calzan con los pixeles
 PIXEL_ARTE = 2
@@ -140,9 +140,6 @@ ARCOIRIS_REDUCIDO = 400         # ms por color del arcoiris con DESTELLOS REDUCI
 # CRT: brillo de las lineas horizontales (255 = sin lineas; mas bajo = mas oscuras)
 NIVELES_CRT = {"NO": 255, "SUAVE": 215, "NORMAL": 185}
 ORDEN_CRT = ["NO", "SUAVE", "NORMAL"]
-# NEON: cuanto brillan las balas, la moneda, las capsulas y las explosiones (0 = nada)
-NIVELES_NEON = {"NO": 0, "SUAVE": 0.55, "NORMAL": 1}
-ORDEN_NEON = ["NO", "SUAVE", "NORMAL"]
 # ESCALADO: NITIDO agranda sin suavizar (rapido; si la escala no es entera, unos pixeles
 # salen mas anchos que otros). SUAVE agranda a un multiplo entero y despues achica
 # suavizando: todos los pixeles iguales, con el borde apenas suave (mas lento)
@@ -522,6 +519,7 @@ DIFICULTADES = {
 
 # Sectores (biomas): cada uno termina con SU jefe, y al vencerlo se pasa al siguiente.
 # Despues del ultimo se vuelve al primero (los jefes aguantan mas cada vez).
+#   corto:     el nombre en la columna cerrada de la galaxia (cabe en MINI)
 #   fondo:     el color del espacio
 #   ambiente:  las particulas del fondo (ver fondo.py): asteroides, brasas, esporas, panal o abismo
 #   estrellas: cuanto de rojo, verde y azul tienen las estrellas (1 = blancas)
@@ -529,19 +527,19 @@ DIFICULTADES = {
 #   anomalia:  la que suele llegar a mitad del sector (ANOMALIA_PROPIA; None = una al azar)
 # Ningun color del fondo pasa de ~110 por canal, para que no se confunda con enemigos
 SECTORES = [
-    {"nombre": "CINTURON EXTERIOR", "lema": "DONDE EMPIEZA TODO", "color": CIAN, "jefe": "ojo",
+    {"nombre": "CINTURON EXTERIOR", "corto": "CINTURON", "lema": "DONDE EMPIEZA TODO", "color": CIAN, "jefe": "ojo",
      "fondo": FONDO, "ambiente": "asteroides", "estrellas": (1, 1, 1),
      "anomalia": "asteroides"},
-    {"nombre": "NEBULOSA CARMESI", "lema": "EL AIRE ARDE", "color": ROJO, "jefe": "fortaleza",
+    {"nombre": "NEBULOSA CARMESI", "corto": "CARMESI", "lema": "EL AIRE ARDE", "color": ROJO, "jefe": "fortaleza",
      "fondo": (16, 4, 8), "ambiente": "brasas", "estrellas": (1, 0.7, 0.7),
      "anomalia": "tormenta"},
-    {"nombre": "CAMPO ESMERALDA", "lema": "ALGO SE MUEVE ENTRE LAS ESPORAS", "color": VERDE, "jefe": "serpiente",
+    {"nombre": "CAMPO ESMERALDA", "corto": "ESMERALDA", "lema": "ALGO SE MUEVE ENTRE LAS ESPORAS", "color": VERDE, "jefe": "serpiente",
      "fondo": (4, 14, 10), "ambiente": "esporas", "estrellas": (0.75, 1, 0.8),
      "anomalia": "niebla"},
-    {"nombre": "MAR DE AMBAR", "lema": "LA COLMENA TE OBSERVA", "color": AMARILLO, "jefe": "colmena",
+    {"nombre": "MAR DE AMBAR", "corto": "AMBAR", "lema": "LA COLMENA TE OBSERVA", "color": AMARILLO, "jefe": "colmena",
      "fondo": (14, 10, 4), "ambiente": "panal", "estrellas": (1, 0.85, 0.6),
      "anomalia": "oro"},
-    {"nombre": "ABISMO AZUL", "lema": "NI LA LUZ ESCAPA", "color": HIELO, "jefe": "singularidad",
+    {"nombre": "ABISMO AZUL", "corto": "ABISMO", "lema": "NI LA LUZ ESCAPA", "color": HIELO, "jefe": "singularidad",
      "fondo": (4, 6, 20), "ambiente": "abismo", "estrellas": (0.7, 0.8, 1),
      "anomalia": None},
 ]

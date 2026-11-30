@@ -11,7 +11,7 @@ import random
 
 import pygame
 
-from juego import dibujo, interfaz
+from juego import interfaz
 from juego.config import BLANCO, ROJO, AMARILLO, CIAN, VIOLETA, TEXTO, TEXTO_SUAVE, GRIS
 from juego.historia.glifos import escribir, sonando
 from juego.escenas.historia.cuadros.base import cuadro, NOCHE
@@ -76,7 +76,6 @@ def _monedas_del_cinturon(pantalla, zona, t, paso):
         x = zona.left + zona.width * fx
         y = zona.top + zona.height * fy + kit.vaiven(t + i * 30, 150, 4)
         if paso >= 1 and pulsos % len(lugares) == i and sonando(escribir("ALBA"), 6, t):
-            dibujo.halo(pantalla, x, y, 30, VIOLETA)
             kit.ondas(pantalla, x, y, t, VIOLETA, abertura=math.tau, cuantas=1, periodo=24, alcance=24)
         kit.moneda(pantalla, x, y, t + i * 7, escala=2)
 
@@ -136,8 +135,6 @@ def _casco_roto(pantalla, x, y, t):
     # Un pedazo de casco con la franja roja de la Errante, el borde roto que todavia brilla y
     # los cables sueltos que se mecen
     kit.pintar(pantalla, kit.CASCO_ROTO, kit.PALETA_CASCO, x, y, 8)
-    if kit.titila(t, 70):
-        dibujo.halo(pantalla, x + 52, y - 10, 20, (255, 140, 0), 0.6)
     for i in range(3):
         largo = 20 + i * 8
         for paso in range(0, largo, 2):

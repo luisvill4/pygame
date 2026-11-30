@@ -59,7 +59,6 @@ def test_la_marea_y_la_relatividad_se_explican(app):
 
 @pytest.mark.parametrize("nombre", [nombre for nombre, _ in CUADROS if nombre != "titulo"])
 def test_cada_dibujo_calza_en_la_grilla_de_pixeles_de_arte(app, nombre):
-    app.opciones.neon = "NORMAL"
     paginas = [paginas for n, paginas in CUADROS if n == nombre][0]
     pantalla = pygame.Surface(app.pantalla.get_size())
     for t in (1, 137, 501):             # en distintos momentos de la animacion

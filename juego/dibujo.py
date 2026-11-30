@@ -142,49 +142,6 @@ def pestanas(pantalla, rect, nombres, actual, color, color_fondo, enfocada=False
             texto(pantalla, nombre, CHICA, GRIS, pestana.centerx, pestana.centery)
 
 
-_halos = {}             # (radio, color, nivel) -> imagen del resplandor (ver halo)
-MAXIMO_HALOS = 800
-
-
-def halo(pantalla, x, y, radio, color, fuerza=1.0):
-    # Resplandor de neon alrededor de algo que brilla (balas, moneda, chispas): anillos
-    # pixelados que se SUMAN a lo que hay debajo (BLEND_RGB_ADD). Lo oscuro se ilumina y
-    # el dibujo de encima queda nitido. Respeta la opcion NEON (accesibilidad.fuerza_neon).
-    # Sus bloques son pixeles de arte (PIXEL_ARTE) y el del centro cae justo sobre el pixel
-    # de arte de (x, y): calza con los sprites y con las lineas del CRT
-    nivel = round(accesibilidad.fuerza_neon() * fuerza * 4)     # 4 escalones: la cache no crece de mas
-    radio = int(radio) // 2 * 2
-    if nivel <= 0 or radio < 4:
-        return
-    clave = (radio, tuple(color), nivel)
-    imagen = _halos.get(clave)
-    if imagen is None:
-        if len(_halos) > MAXIMO_HALOS:
-            _halos.clear()
-        mitad = radio // PIXEL_ARTE                 # en pixeles de arte
-        chica = pygame.Surface((mitad * 2 + 1, mitad * 2 + 1))
-        chica.fill((0, 0, 0))
-        for proporcion, cuanto in ((1.0, 0.10), (0.7, 0.18), (0.42, 0.30)):
-            tono = tuple(min(255, int(canal * cuanto * nivel / 4)) for canal in color)
-            pygame.draw.circle(chica, tono, (mitad, mitad), max(1, round(mitad * proporcion)))
-        imagen = pygame.transform.scale(chica, (chica.get_width() * PIXEL_ARTE, chica.get_height() * PIXEL_ARTE))
-        _halos[clave] = imagen
-    # El bloque del centro (mitad, mitad) va sobre el pixel de arte de (x, y)
-    corrimiento = radio // PIXEL_ARTE * PIXEL_ARTE
-    pantalla.blit(imagen, (en_grilla(x) - corrimiento, en_grilla(y) - corrimiento), special_flags=pygame.BLEND_RGB_ADD)
-
-
-def resplandor_rect(pantalla, rect, color, ancho=12, fuerza=1.0):
-    # Lo mismo que halo() pero alrededor de un rectangulo (un laser): dos franjas sumadas
-    intensidad = accesibilidad.fuerza_neon() * fuerza
-    if intensidad <= 0:
-        return
-    rect = pygame.Rect(en_grilla(rect.x), en_grilla(rect.y), en_grilla(rect.width), en_grilla(rect.height))
-    for crece, cuanto in ((ancho * 2, 0.12), (ancho, 0.2)):
-        tono = tuple(int(canal * cuanto * intensidad) for canal in color)
-        pantalla.fill(tono, rect.inflate(en_grilla(crece), 0), special_flags=pygame.BLEND_RGB_ADD)
-
-
 def barra(pantalla, rect, fraccion, color, borde=GRIS):
     # Barra retro: marco de 2 px y el relleno en bloques de 4 px con 2 de aire (todo en la
     # grilla de pixeles de arte). Sin borde (barras finitas): un riel oscuro y los bloques

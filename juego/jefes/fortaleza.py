@@ -625,7 +625,6 @@ class Fortaleza(Jefe):
     def dibujar_laser(self, pantalla):
         # Un rayo grueso que titila: borde cian y centro blanco
         rayo = self.canon_actual().caja_laser(self)
-        dibujo.resplandor_rect(pantalla, rayo, CIAN, 16)
         ancho = 16 if dibujo.parpadeo(60) else 12
         pantalla.fill(CIAN, (rayo.centerx - ancho // 2, rayo.top - 4, ancho, rayo.height + 4))
         pantalla.fill(BLANCO, (rayo.centerx - 3, rayo.top - 4, 6, rayo.height + 4))

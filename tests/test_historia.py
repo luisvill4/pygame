@@ -263,10 +263,8 @@ def viajar(app, galaxia, id_sistema):
 
 def test_del_inicio_al_mapa_al_dialogo_y_a_la_mision(app):
     mapa = ir_al_mapa(app)
-    assert mapa.elegida == "UMBRAL"             # la Alondra sale de casa
-    tecla(pygame.K_RIGHT)
-    avanzar(app)
-    assert mapa.elegida == "M1"                 # (a la derecha, la mas cercana)
+    assert app.progreso.ubicacion == "UMBRAL"   # la Alondra sale de casa...
+    assert mapa.elegida == "M1"                 # ...y el cursor ya esta en la primera mision
     viajar(app, mapa, "M1")
     assert isinstance(app.escena, Dialogo)
     saltear(app)

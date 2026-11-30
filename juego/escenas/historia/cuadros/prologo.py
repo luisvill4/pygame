@@ -22,7 +22,6 @@ def cielo(pantalla, zona, t, paso, datos):
     if t > 50:
         x, y = zona.right - 110, zona.top + 64
         pantalla.fill(ROJO, (x - 2, y - 2, 4, 4))
-        dibujo.halo(pantalla, x, y, 12, ROJO)
         if t > 90:      # la mira del telescopio se cierra sobre el punto
             lado = max(16, 60 - (t - 90) // 2 * 2)
             interfaz.esquinas(pantalla, pygame.Rect(x - lado // 2, y - lado // 2, lado, lado), AMARILLO,
@@ -61,7 +60,6 @@ def orbitas(pantalla, zona, t, paso, datos):
             x += (t - 420) * 0.6
         pantalla.fill((140, 200, 255), (g(x) - 4, g(y) - 4, 8, 8))
     pantalla.fill(AMARILLO, (sol_x - 8, sol_y - 8, 16, 16))
-    dibujo.halo(pantalla, sol_x, sol_y, 28, AMARILLO)
     if paso >= 1:
         rotulo(pantalla, "FALTAN 6 AÑOS", zona.left + 20, zona.top + 24, ROJO, alinear="izquierda")
 

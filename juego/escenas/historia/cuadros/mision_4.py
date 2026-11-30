@@ -155,7 +155,6 @@ def poema(pantalla, zona, t, paso, datos):
             celda(pantalla, x, y, 6, (60, 36, 8), (40, 24, 4))
     cx, cy = zona.left + 300, zona.centery
     celda(pantalla, cx, cy, 16, AMBAR, mezclar(AMBAR, (40, 24, 4), 0.55))
-    dibujo.halo(pantalla, cx, cy, 120, AMBAR, 0.5)
     silueta = kit.RETRATO_ULTIMO_SILUETA
     kit.pintar(pantalla, silueta, {"X": (60, 30, 10)}, cx, cy + 6, 6)
     if kit.titila(t, 120):

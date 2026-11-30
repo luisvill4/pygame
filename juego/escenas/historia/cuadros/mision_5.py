@@ -157,7 +157,6 @@ def refugio(pantalla, zona, t, paso, datos):
     estacion = ["....XX....", "...XXXX...", "..XoXXoX..", "XXXXXXXXXX", "..XXXXXX..", "...X..X..."]
     sx, sy = zona.centerx + 160, horizonte - 40
     kit.pintar(pantalla, estacion, {"X": (110, 70, 180), "o": (255, 236, 255)}, sx, sy, 6)
-    dibujo.halo(pantalla, sx, sy, 50, VIOLETA)
     baja = kit.avance(t, 0, 300)
     kit.alondra(pantalla, zona.centerx - 120 + baja * 200, zona.top + 40 + baja * 120, t, escala=1, mira="abajo",
                 llama=0.4)
@@ -178,9 +177,6 @@ def el_ultimo(pantalla, zona, t, paso, datos):
     kit.retrato(lienzo, "ultimo", 0, 0, pixel)
     if filas:
         pantalla.blit(lienzo, (g(x), g(y)), (0, 0, 12 * pixel, filas * pixel))
-    if t > 30:      # los ojos, que brillan (una vez que se lo ve)
-        dibujo.halo(pantalla, x + 3.5 * pixel, y + 4.5 * pixel, 20, VIOLETA, 0.4 + 0.3 * math.sin(t / 40))
-        dibujo.halo(pantalla, x + 7.5 * pixel, y + 4.5 * pixel, 20, VIOLETA, 0.4 + 0.3 * math.sin(t / 40))
     if paso >= 3:       # "SOY EL ULTIMO DE LOS MIOS"
         rotulo(pantalla, "EL ULTIMO DE LOS SUYOS", zona.centerx, zona.bottom - 22, VIOLETA)
 
@@ -199,7 +195,6 @@ def galaxia_perdida(pantalla, zona, t, paso, datos):
         f = kit.avance(t, 200, 200)
         sx, sy = zona.centerx - 100 + f * 40, zona.centery - f * 120
         pantalla.fill(BLANCO, (g(sx) - 2, g(sy) - 2, 4, 4))
-        dibujo.halo(pantalla, sx, sy, 14, VIOLETA)
 
 
 @cuadro("posta", "UN CAMINO HASTA AQUI")
@@ -228,7 +223,6 @@ def posta(pantalla, zona, t, paso, datos):
         if mx > max(zona.left, frente) + 10:
             pantalla.fill(AMARILLO, (g(mx), g(zona.centery - 60 - math.sin(((x - mx) / 200) * math.pi) * 10), 2, 2))
     pantalla.fill(BLANCO, (g(x) - 2, g(y) - 2, 4, 4))
-    dibujo.halo(pantalla, x, y, 16, VIOLETA)
     rotulo(pantalla, "NOSOTROS", centros[-1], zona.bottom - 24, (110, 170, 255))
 
 
@@ -324,8 +318,10 @@ def relevo(pantalla, zona, t, paso, datos):
     # La Alondra sale delante de la Marea, hacia la galaxia que sigue, dejando monedas detras
     kit.estrellas(pantalla, zona, 92, 110)
     kit.frente_de_la_marea(pantalla, zona, zona.left + 60 + math.sin(t / 50) * 6, t, hacia="derecha")
-    kit.galaxia(pantalla, zona.right - 130, zona.centery - 10, 90, t * 0.004, [mezclar(c, AMARILLO, 0.3) for c in NUESTRA],
-                93, puntos=400)
+    # "QUIERE DECIR AMANECER" (paso 3): la galaxia que sigue se aclara
+    claridad = 0.6 if paso >= 3 else 0.3
+    kit.galaxia(pantalla, zona.right - 130, zona.centery - 10, 90, t * 0.004,
+                [mezclar(c, AMARILLO, claridad) for c in NUESTRA], 93, puntos=400)
     x = zona.left + 360 + kit.avance(t, 0, 300) * 120
     y = zona.centery + 20 + kit.vaiven(t, 160, 4)
     for k in range(1, 9):
@@ -333,5 +329,3 @@ def relevo(pantalla, zona, t, paso, datos):
         if mx > zona.left + 80:
             kit.moneda(pantalla, mx, y + math.sin(k) * 10, t + k * 5)
     kit.alondra(pantalla, x, y, t, escala=2, mira="derecha")
-    if paso >= 3:       # "QUIERE DECIR AMANECER": la galaxia que sigue se ilumina
-        dibujo.halo(pantalla, zona.right - 130, zona.centery - 10, 140, AMARILLO, 0.8)

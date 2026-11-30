@@ -81,7 +81,6 @@ def columnas_que_no_calzan(pantalla, zona):
 
 @pytest.mark.parametrize("nombre", sorted(cuadros.CUADROS))
 def test_cada_cuadro_se_dibuja_y_calza_en_la_grilla(app, nombre):
-    app.opciones.neon = "NORMAL"
     pantalla = pygame.Surface(app.pantalla.get_size())
     for zona in (ESCENARIO, ESCENARIO_PROLOGO):
         for t in (0, 1, 37, 160, 433, 1500):

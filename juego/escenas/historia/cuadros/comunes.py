@@ -176,7 +176,6 @@ def puerta_menor(pantalla, zona, t, paso, datos):
         x = cx + math.cos(a) * (74 + wobble)
         y = cy + math.sin(a) * (96 + wobble)
         pantalla.fill(VIOLETA if i % 3 else BLANCO, (g(x), g(y), 4, 4))
-    dibujo.halo(pantalla, cx, cy, 120, VIOLETA, 0.5)
     llega = kit.avance(t, 20, 160)
     kit.alondra(pantalla, zona.left + 150 + llega * 120, cy, t, escala=2, mira="derecha")
 
@@ -211,7 +210,6 @@ def _rumbo(desde, color_desde, hasta, color_hasta):
         x2, y2 = zona.right - 190, zona.centery - 20
         kit.planeta(pantalla, x1, y1, 30, color_desde, mezclar(color_desde, NOCHE, 0.7), semilla=1)
         kit.planeta(pantalla, x2, y2, 52, color_hasta, mezclar(color_hasta, NOCHE, 0.75), semilla=2)
-        dibujo.halo(pantalla, x2, y2, 80, color_hasta, 0.6)
         traza = kit.avance(t, 20, 140)
         kit.linea(pantalla, x1 + 40, y1 - 6, x2 - 64, y2 + 6, AMARILLO, hueco=3, hasta=traza, corrimiento=-t // 4)
         if traza > 0.05:
@@ -262,7 +260,6 @@ def _moneda_firmada(palabra, color):
         # La moneda blanca, grande, con la firma grabada; al lado, el glifo se escribe de a una letra
         kit.estrellas(pantalla, zona, 19, 80)
         cx, cy = zona.left + 260, zona.centery + 6 + kit.vaiven(t, 240, 4)
-        dibujo.halo(pantalla, cx, cy, 120, VIOLETA, 0.35)
         moneda_grande(pantalla, cx, cy, 96, t, palabra)
         glifo = escribir(palabra)
         encendidas = min(len(palabra), max(0, (t - 40) // 30))

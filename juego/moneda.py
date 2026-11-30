@@ -78,7 +78,6 @@ class Moneda:
         # estrella arriba a la derecha (reloj real: es solo visual)
         centro_x, centro_y = int(self.x) + 10, int(self.y) + 10
         ticks = pygame.time.get_ticks()
-        dibujo.halo(pantalla, centro_x, centro_y, 24, AMARILLO, 0.75 + 0.25 * math.sin(ticks / 220))
         imagen = imagen_moneda()
         dibujo.pegar(pantalla, imagen, centro_x, centro_y, centrado=True)
         if ticks % DESTELLO_CADA < DESTELLO_MS:

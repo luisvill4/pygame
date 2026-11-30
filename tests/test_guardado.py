@@ -63,6 +63,16 @@ def test_opciones_de_fabrica_y_claves_que_faltan(tmp_path):
     assert not opciones.silencio and not opciones.audio_mono
 
 
+def test_el_neon_de_un_config_viejo_se_ignora_y_no_se_vuelve_a_guardar(tmp_path):
+    # La opcion NEON ya no existe: un config.json de antes la trae, pero no molesta
+    archivo = tmp_path / "config.json"
+    archivo.write_text(json.dumps({"volumen": 3, "neon": "NORMAL"}))
+    opciones = Opciones(str(archivo))
+    assert opciones.volumen == 3 and not hasattr(opciones, "neon")
+    opciones.guardar()
+    assert "neon" not in json.loads(archivo.read_text())
+
+
 def test_la_musica_y_los_efectos_viejos_en_no_pasan_a_volumen_0(tmp_path):
     # Antes eran SI/NO; ahora cada uno tiene su volumen
     archivo = tmp_path / "config.json"

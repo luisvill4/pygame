@@ -10,8 +10,7 @@ import random
 
 import pygame
 
-from juego import dibujo
-from juego.config import BLANCO, AMARILLO, VIOLETA, VERDE, HIELO, TEXTO, TEXTO_SUAVE, NARANJA
+from juego.config import BLANCO, AMARILLO, VIOLETA, VERDE, HIELO, TEXTO, TEXTO_SUAVE
 from juego.historia.glifos import escribir
 from juego.escenas.historia.cuadros.base import cuadro, NOCHE
 from juego.escenas.historia.cuadros import kit
@@ -154,7 +153,6 @@ def amanecer(pantalla, zona, t, paso, datos):
             kit.tramado(pantalla, pygame.Rect(zona.left, horizonte - alto, zona.width, 6), color, fase=i)
     sol_y = horizonte + 30 - sube * 60
     kit.disco(pantalla, zona.centerx, sol_y, 40, (255, 230, 170))
-    dibujo.halo(pantalla, zona.centerx, sol_y, 120, NARANJA)
     kit.disco(pantalla, zona.centerx, horizonte + 600, 760, (10, 16, 30), ry=600)
     pantalla.fill((255, 220, 160), (zona.left, horizonte, zona.width, 2))
     kit.estrellas(pantalla, pygame.Rect(zona.left, zona.top, zona.width, 80), 59, 40)

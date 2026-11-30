@@ -1,7 +1,9 @@
 """
-La GALAXIA: el mapa del modo historia, que se recorre libre (como el mapa estelar de Starfield).
+La GALAXIA: el mapa del modo historia, donde se elige a donde viajar.
 
-Un mapa de 2400 x 640 px (mas grande que la pantalla: la camara sigue al cursor) con:
+Un mapa de 2400 x 640 px: de estas coordenadas salen las distancias, el peligro, el costo del
+viaje y el avance de la Marea. La pantalla no lo dibuja tal cual: lo muestra como una carta de
+cinco columnas, una por bioma (escenas/historia/galaxia.py). Tiene:
     la ESTACION UMBRAL     la casa, a la izquierda: de ahi sale Alba (e Ines habla desde ahi)
     las MISIONES           los sistemas de la historia (historia/misiones/, cada una en su 'lugar')
     los SISTEMAS LIBRES    los de SISTEMAS: se exploran cuando quieras (exploracion.py)

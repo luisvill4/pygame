@@ -1,10 +1,10 @@
-"""Efectos visuales: neon (halos), ondas de choque, fogonazos, estelas, giro de la nave,
+"""Efectos visuales: balas sin neon, ondas de choque, fogonazos, estelas, giro de la nave,
 salto al hiperespacio y escalado suave de la ventana."""
 import math
 
 import pygame
 
-from juego import dibujo, nave
+from juego import nave
 from juego.config import MAGENTA, CIAN, PIXEL_ARTE
 from juego.efectos import Efectos
 from juego.fondo import Fondo, HIPERESPACIO_PASOS
@@ -13,30 +13,19 @@ from juego.proyectiles import Bala, Escombro, dibujar_balas
 from tests.ayudas import jugar
 
 
-# ---------- Neon ----------
+# ---------- Balas ----------
 
-def test_el_halo_suma_luz_y_respeta_la_opcion_neon(app):
-    pantalla = pygame.Surface((100, 100))
-    app.opciones.neon = "NORMAL"
-    dibujo.halo(pantalla, 50, 50, 30, MAGENTA)
-    centro = pantalla.get_at((50, 50))[:3]
-    assert centro[0] > 0 and centro[2] > 0 and centro[1] == 0       # se tiño del color
-    pantalla.fill((0, 0, 0))
-    app.opciones.neon = "NO"
-    dibujo.halo(pantalla, 50, 50, 30, MAGENTA)
-    assert pantalla.get_at((50, 50))[:3] == (0, 0, 0)
-
-
-def test_las_balas_brillan_y_dejan_estela_menos_el_metal(app):
-    app.opciones.neon = "NORMAL"
+def test_las_balas_dejan_estela_pero_no_brillan_alrededor(app):
+    # Sin neon (pedido del usuario: bajaba los FPS y rompia la estetica retro): nada se
+    # tiñe alrededor de una bala, ni de energia ni de metal
     pantalla = pygame.Surface((200, 200))
     bala = Bala(100, 100, 0, 4)                 # va hacia abajo: la estela queda arriba
     dibujar_balas(pantalla, [bala])
-    assert pantalla.get_at((100, 100 - 4 * 3))[:3] != (0, 0, 0)        # estela detras
-    assert pantalla.get_at((100 + 14, 100))[:3] != (0, 0, 0)           # resplandor alrededor
+    assert pantalla.get_at((100, 100 - 4 * 2))[:3] != (0, 0, 0)        # estela detras
+    assert pantalla.get_at((100 + 14, 100))[:3] == (0, 0, 0)           # sin resplandor
     pantalla.fill((0, 0, 0))
     dibujar_balas(pantalla, [Escombro(100, 100, 0, 4)])
-    assert pantalla.get_at((100 + 22, 100))[:3] == (0, 0, 0)           # el metal no brilla
+    assert pantalla.get_at((100 + 22, 100))[:3] == (0, 0, 0)
 
 
 # ---------- Ondas de choque y fogonazos ----------
@@ -135,12 +124,10 @@ def test_el_escalado_suave_deja_los_pixeles_parejos(app):
 # ---------- La grilla de pixeles de arte ----------
 
 def test_todo_calza_en_la_grilla_de_pixeles_de_arte(app):
-    # Halos, balas, estelas, particulas y ondas puestos en lugares impares a proposito:
+    # Balas, estelas, particulas y ondas puestas en lugares impares a proposito:
     # todo cambio de color tiene que caer en el borde de un pixel de arte (PIXEL_ARTE)
-    app.opciones.neon = "NORMAL"
     pantalla = pygame.Surface((240, 240))
     dibujar_balas(pantalla, [Bala(61.3, 77.7, 3, 1)])
-    dibujo.halo(pantalla, 151, 63, 30, CIAN)
     efectos = Efectos()
     efectos.explosion(121, 171, [MAGENTA, CIAN], 20, 4, 3)
     efectos.onda_de_choque(171, 151, 50, MAGENTA, pasos=10)

@@ -9,7 +9,7 @@ Nunca hacen caer el juego:
 import json
 
 from juego.config import (VOLUMEN_MAX, FILAS_RECORDS, FRECUENCIAS, ORDEN_DIFICULTADES, NAVES, ORDEN_VIBRACION,
-                          ORDEN_TEMBLOR, ORDEN_DESTELLOS, ORDEN_CRT, ORDEN_NEON, ORDEN_ESCALADO,
+                          ORDEN_TEMBLOR, ORDEN_DESTELLOS, ORDEN_CRT, ORDEN_ESCALADO,
                           ORDEN_TEXTO)
 
 
@@ -209,7 +209,6 @@ class Opciones:
         self.aviso_jefe = True      # el jefe muestra hacia donde van a salir sus balas
         self.vibracion = "NORMAL"   # intensidad de la vibracion del mando (ORDEN_VIBRACION)
         self.crt = "NORMAL"         # lineas de pantalla vieja (ORDEN_CRT)
-        self.neon = "NORMAL"        # brillo de balas, moneda y explosiones (ORDEN_NEON)
         self.escalado = "NITIDO"    # como se agranda a la ventana (ORDEN_ESCALADO)
         self.temblor = "NORMAL"     # cuanto tiembla la pantalla en los golpes (ORDEN_TEMBLOR)
         self.destellos = "NORMALES"  # "REDUCIDOS": sin destellos ni parpadeos rapidos (ORDEN_DESTELLOS)
@@ -240,8 +239,6 @@ class Opciones:
                 self.vibracion = datos["vibracion"]
             if datos.get("crt") in ORDEN_CRT:
                 self.crt = datos["crt"]
-            if datos.get("neon") in ORDEN_NEON:
-                self.neon = datos["neon"]
             if datos.get("escalado") in ORDEN_ESCALADO:
                 self.escalado = datos["escalado"]
             if datos.get("temblor") in ORDEN_TEMBLOR:
@@ -270,7 +267,6 @@ class Opciones:
             "aviso_jefe": self.aviso_jefe,
             "vibracion": self.vibracion,
             "crt": self.crt,
-            "neon": self.neon,
             "escalado": self.escalado,
             "temblor": self.temblor,
             "destellos": self.destellos,

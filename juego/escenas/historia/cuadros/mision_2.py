@@ -31,12 +31,9 @@ def nebulosa_carmesi(pantalla, zona, t, paso, datos):
     sol_x, sol_y = zona.right - 140, zona.top + 90
     kit.disco(pantalla, sol_x, sol_y, 30, (255, 220, 160))
     kit.disco(pantalla, sol_x, sol_y, 22, BLANCO)
-    dibujo.halo(pantalla, sol_x, sol_y, 90, NARANJA)
     kit.brasas(pantalla, zona, t, BRASAS, cuantas=50)
     x = zona.left + 120 + (t * 0.8) % (zona.width + 200) - 100
     y = zona.centery + 40 + kit.vaiven(t, 120, 4)
-    calor = 0.6 + 0.4 * math.sin(t / 10)
-    dibujo.halo(pantalla, x, y, 44, NARANJA, calor)
     kit.alondra(pantalla, x, y, t, escala=2, mira="derecha")
 
 
@@ -83,7 +80,6 @@ def alba_sola(pantalla, zona, t, paso, datos):
             x = umbral_x + 30 + (nave_x - umbral_x - 60) * f
             y = umbral_y + 8 + (nave_y - umbral_y - 16) * f
             pantalla.fill(BLANCO, (g(x) - 2, g(y) - 2, 6, 6))
-            dibujo.halo(pantalla, x, y, 12, AMARILLO)
     kit.alondra(pantalla, nave_x, nave_y, t, escala=1, mira="derecha", llama=0.5)
 
 
@@ -109,8 +105,6 @@ def metronomos(pantalla, zona, t, paso, datos):
             dibujo.pegar(pantalla, kit.apagada(canones[1], 0.7), izquierda + x, arriba + CANONES_Y - 48)
         luz = AMARILLO if i == golpe else (90, 60, 20)
         pantalla.fill(luz, (izquierda + x + 20, arriba + CANONES_Y - 42, 6, 6))
-        if i == golpe:
-            dibujo.halo(pantalla, izquierda + x + 24, arriba + CANONES_Y - 40, 18, AMARILLO)
     rotulo(pantalla, "TIC" if golpe % 2 == 0 else "TAC", izquierda + CANONES_X[golpe] + 24, arriba + 40, AMARILLO)
 
 
@@ -160,8 +154,6 @@ def baliza(pantalla, zona, t, paso, datos):
     kit.pintar(pantalla, cuerpo, {"X": (150, 154, 176), "o": (200, 60, 70)}, x, y + 30, 8)
     prendida = sonando(escribir("SIGUE"), 12, t)
     pantalla.fill(AMARILLO if prendida else (90, 70, 20), (g(x) - 8, g(y) - 18, 16, 12))
-    if prendida:
-        dibujo.halo(pantalla, x, y - 12, 40, AMARILLO)
     glifo_grande(pantalla, "SIGUE", zona.left + 640, zona.centery - 20, VIOLETA, traducidas=5)
     rotulo(pantalla, "LA LEYO MATEO ANTES QUE NADIE", zona.left + 640, zona.bottom - 36, TEXTO_SUAVE)
 
